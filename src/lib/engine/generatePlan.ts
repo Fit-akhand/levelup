@@ -9,6 +9,7 @@ import {
   TEEN_MIN_REPS,
   TEEN_MIN_REST_SEC,
   baseScheme,
+  blockOf,
   isTeen,
   isTeenSafe,
   maxDaysFor,
@@ -44,8 +45,8 @@ export function generatePlan(input: PlanInput, library: Exercise[]): WeeklyPlan 
     (e) => (input.level === "intermediate" || e.level === "beginner") && (!teen || isTeenSafe(e)),
   );
 
-  // 3. Seeded randomness: same input => same plan; a new week => fresh variety.
-  const rand = mulberry32(hashString(`${week}|${input.goal}|${input.level}|${input.place}|${dayCount}`));
+  // 3. Seeded randomness: same input => same plan; a new 4-week block => fresh variety.
+  const rand = mulberry32(hashString(`${blockOf(week)}|${input.goal}|${input.level}|${input.place}|${dayCount}`));
   const ctx: Ctx = { input, teen, week, pool, rand, used: new Map() };
 
   const days = input.place === "yoga" ? buildYogaDays(ctx, dayCount) : buildStrengthDays(ctx, dayCount);
@@ -198,8 +199,13 @@ function warmupRank(e: Exercise): number {
 
 // ───────────────────────── Sets, reps, progression ─────────────────────────
 
+// Sets/reps/rest for one exercise, used when the user swaps something in.
+export function planExercise(input: PlanInput, e: Exercise): PlannedExercise {
+  return toPlanned({ input, teen: isTeen(input.age), week: Math.max(1, Math.floor(input.week ?? 1)) }, e);
+}
+
 // Convert a chosen exercise into sets/reps/rest with weekly progression and teen limits.
-function toPlanned(ctx: Ctx, e: Exercise): PlannedExercise {
+function toPlanned(ctx: Pick<Ctx, "input" | "teen" | "week">, e: Exercise): PlannedExercise {
   const { goal, level } = ctx.input;
   const phase = (ctx.week - 1) % 4; // 0,1,2 = build weeks; 3 = easy "deload" week
   const deload = phase === 3;

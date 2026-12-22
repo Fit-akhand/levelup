@@ -6,17 +6,20 @@ import { library } from "@/data/library";
 import { LEVEL_LABEL, PLACE_LABEL, goalLabel } from "@/lib/labels";
 import { clearProfile } from "@/lib/storage";
 import { clearProgress, useProgress } from "@/lib/progress";
+import { clearDraft, clearSwaps } from "@/lib/trainingStore";
 import { usePlan } from "@/lib/usePlan";
 import type { Exercise, PlanDay, PlannedExercise, UserProfile } from "@/lib/types";
 import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, PlayIcon } from "./Icons";
 import ExerciseDemo from "./ExerciseDemo";
+import SwapExercise from "./SwapExercise";
 import ProgressSummary from "./ProgressSummary";
 import WelcomeOffer from "./WelcomeOffer";
 
 const exerciseById = new Map(library.map((e) => [e.id, e]));
 
 function amount(x: PlannedExercise): string {
-  return x.unit === "seconds" ? `${x.sets} × ${x.reps}s` : `${x.sets} × ${x.reps}`;
+  const base = x.unit === "seconds" ? `${x.sets} × ${x.reps}s` : `${x.sets} × ${x.reps}`;
+  return x.kg ? `${base} · ${x.kg} kg` : base;
 }
 
 // A short label for the kind of work, shown as a small tag.
@@ -106,14 +109,17 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-lg font-bold leading-tight">{day.title}</h2>
                 <p className="flex items-center gap-1.5 text-sm text-muted">
-                  <ClockIcon size={14} /> ~{estimateMinutes(day)} min · {day.exercises.length} exercises
+                  {isDone(day.day) ? (
+                    <span className="flex items-center gap-1 font-bold text-accent">
+                      <CheckIcon size={14} /> Done this week
+                    </span>
+                  ) : (
+                    <>
+                      <ClockIcon size={14} /> ~{estimateMinutes(day)} min · {day.exercises.length} moves
+                    </>
+                  )}
                 </p>
               </div>
-              {isDone(day.day) && (
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-extrabold text-on-primary">
-                  <CheckIcon size={14} /> Done
-                </span>
-              )}
               <Link href={`/workout/${day.day}`} className="btn btn-primary btn-sm shrink-0">
                 <PlayIcon size={14} /> {isDone(day.day) ? "Redo" : "Start"}
               </Link>
@@ -132,7 +138,11 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
                         <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">{idx + 1}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold leading-snug">{e.name}</span>
-                          <span className="mt-0.5 block text-xs font-medium text-muted">{kindLabel(e)}</span>
+                          <span className="mt-0.5 block text-xs font-medium text-muted">
+                            {kindLabel(e)}
+                            {x.change === "up" && <span className="text-accent"> · ↑ Stepping up</span>}
+                            {x.swappedFrom && " · Swapped"}
+                          </span>
                         </span>
                         <span className="shrink-0 text-right">
                           <span className="block rounded-full bg-tint px-3 py-1 text-sm font-bold text-accent">{amount(x)}</span>
@@ -143,6 +153,7 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
                         </span>
                       </summary>
                       <div className="space-y-3 px-4 pb-4 pl-12 text-sm">
+                        {x.coachNote && <p className="rounded-xl bg-tint px-3 py-2 font-medium text-accent">{x.coachNote}</p>}
                         {/* Shown only for exercises that have a matching demo template */}
                         <div className="max-w-[240px]">
                           <ExerciseDemo exerciseId={e.id} name={e.name} />
@@ -158,6 +169,7 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
                         <p className="text-xs text-muted">
                           Works: {e.muscles.join(", ")} · Needs: {e.equipment.join(", ")}
                         </p>
+                        <SwapExercise planned={x} dayIds={day.exercises.map((d) => d.exerciseId)} profile={profile} />
                       </div>
                     </details>
                   </li>
@@ -173,12 +185,14 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
           href="/onboarding"
           onClick={(e) => {
             // Starting over resets the plan AND the XP (week numbers restart), so confirm first.
-            if (!window.confirm("Start over? This resets your plan, XP and streak.")) {
+            if (!window.confirm("Start over? This resets your plan, swaps, XP and streak. Your workout history stays.")) {
               e.preventDefault();
               return;
             }
             clearProfile();
             clearProgress();
+            clearSwaps();
+            clearDraft();
           }}
           className="btn btn-ghost"
         >

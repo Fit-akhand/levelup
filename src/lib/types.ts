@@ -46,6 +46,11 @@ export interface PlannedExercise {
   reps: number; // a rep count, or seconds when unit is "seconds"
   unit: "reps" | "seconds";
   restSec: number;
+  // Added on top of the engine's plan (see usePlan.ts):
+  swappedFrom?: string; // the exercise the user replaced
+  kg?: number; // suggested weight, from the training log
+  change?: "new" | "up" | "same" | "down"; // compared with last time
+  coachNote?: string; // why, in plain words
 }
 
 export interface PlanDay {

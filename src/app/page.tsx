@@ -11,7 +11,7 @@ const PLACES = [
 const STEPS = [
   { n: "1", title: "Tell us about you", text: "Age, goal, level and where you train. It takes about a minute." },
   { n: "2", title: "Get your plan", text: "A weekly plan built for your goal, with how-to steps for every move." },
-  { n: "3", title: "Level up", text: "Each week adds a little more, with a recovery week built in." },
+  { n: "3", title: "Level up", text: "Log your sets and the plan adjusts: a little more when it is easy, a little less when it is not." },
 ];
 
 export default function Home() {
@@ -34,7 +34,7 @@ export default function Home() {
             <span className="text-accent">Level up</span> every week.
           </h1>
           <p className="animate-rise mt-5 max-w-lg text-lg text-muted" style={{ animationDelay: "120ms" }}>
-            Workouts for gym, home and yoga, built for ages 15 to 20. Pick your goal and get your plan in under a minute.
+            Workouts for gym, home and yoga, built for beginners. Pick your goal, get your plan in under a minute, and watch it adapt to you.
           </p>
           <div className="animate-rise mt-8 flex flex-col items-center gap-3" style={{ animationDelay: "180ms" }}>
             <Link href="/onboarding" className="btn btn-primary px-10 text-lg">

@@ -147,10 +147,11 @@ test("same input gives the same plan (deterministic)", () => {
   assert.deepEqual(generatePlan(input, library), generatePlan(input, library));
 });
 
-test("different weeks rotate exercises", () => {
+test("exercises stay the same inside a 4-week block, then rotate", () => {
   const input: PlanInput = { goal: "stay_fit", level: "intermediate", place: "gym", daysPerWeek: 4, age: 22 };
   const ids = (week: number) => generatePlan({ ...input, week }, library).days.flatMap((d) => d.exercises.map((x) => x.exerciseId));
-  assert.notDeepEqual(ids(1), ids(2));
+  for (const week of [2, 3, 4]) assert.deepEqual(ids(week), ids(1), `week ${week} should repeat week 1's exercises`);
+  assert.notDeepEqual(ids(5), ids(1));
 });
 
 test("progression: reps rise over weeks 1-3, week 4 is an easy week", () => {

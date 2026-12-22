@@ -2,16 +2,22 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import BodyWeight from "@/components/BodyWeight";
+import ExerciseProgress from "@/components/ExerciseProgress";
+import WorkoutHistory from "@/components/WorkoutHistory";
 import ProgressSummary from "@/components/ProgressSummary";
 import { LockIcon, TrophyIcon } from "@/components/Icons";
 import { LogoMark } from "@/components/Logo";
 import { computeBadges } from "@/lib/gamification";
+import { isTeen } from "@/lib/engine/rules";
+import { useSessions } from "@/lib/trainingStore";
 import { useProgress } from "@/lib/progress";
 import { useProfile, weekSince } from "@/lib/storage";
 
 export default function ProgressPage() {
   const profile = useProfile();
   const logs = useProgress();
+  const sessions = useSessions() ?? [];
   const week = useMemo(() => (profile ? weekSince(profile.startedAt) : 1), [profile]);
 
   if (profile === undefined || logs === undefined) {
@@ -33,7 +39,6 @@ export default function ProgressPage() {
 
   const list = logs ?? [];
   const badges = computeBadges(list, week);
-  const recent = [...list].reverse().slice(0, 10);
 
   return (
     <div className="mx-auto w-full max-w-2xl px-5 py-8">
@@ -42,6 +47,9 @@ export default function ProgressPage() {
       <div className="mt-5">
         <ProgressSummary profile={profile} />
       </div>
+
+      <ExerciseProgress sessions={sessions} />
+      {!isTeen(profile.age) && <BodyWeight />}
 
       <h2 className="mt-8 text-xl font-extrabold tracking-tight">Badges</h2>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -61,30 +69,7 @@ export default function ProgressPage() {
         ))}
       </ul>
 
-      <h2 className="mt-8 text-xl font-extrabold tracking-tight">Recent workouts</h2>
-      {recent.length === 0 ? (
-        <p className="card mt-3 p-5 text-center text-muted">
-          No workouts yet. Open{" "}
-          <Link href="/plan" className="font-semibold text-accent underline underline-offset-4">
-            your plan
-          </Link>{" "}
-          and press Start on a day.
-        </p>
-      ) : (
-        <ul className="card mt-3 divide-y divide-line">
-          {recent.map((l) => (
-            <li key={`${l.week}-${l.day}`} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{l.title}</p>
-                <p className="text-xs text-muted">
-                  Week {l.week} · Day {l.day} · {new Date(l.completedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full bg-tint px-3 py-1 text-sm font-bold text-accent">+{l.xp} XP</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <WorkoutHistory sessions={sessions} xpLogs={list} />
     </div>
   );
 }

@@ -71,6 +71,12 @@ export function baseScheme(goal: Goal, level: Level, role: Role): SetScheme {
   }
 }
 
+// Training runs in 4-week blocks: three building weeks, then an easy recovery week.
+// The exercises stay the same inside a block, because you can only progress on what you repeat.
+export const BLOCK_WEEKS = 4;
+export const blockOf = (week: number) => Math.floor((week - 1) / BLOCK_WEEKS) + 1;
+export const isRecoveryWeek = (week: number) => (week - 1) % BLOCK_WEEKS === BLOCK_WEEKS - 1;
+
 // ───────────────────────── Under-18 rules ─────────────────────────
 export const TEEN_MAX_DAYS = 5;
 export const TEEN_MAX_SETS = 3;
