@@ -6,7 +6,7 @@ import BodyWeight from "@/components/BodyWeight";
 import ExerciseProgress from "@/components/ExerciseProgress";
 import WorkoutHistory from "@/components/WorkoutHistory";
 import ProgressSummary from "@/components/ProgressSummary";
-import { LockIcon, TrophyIcon } from "@/components/Icons";
+import { ArrowRightIcon, LockIcon, TrophyIcon } from "@/components/Icons";
 import { LogoMark } from "@/components/Logo";
 import { computeBadges } from "@/lib/gamification";
 import { isTeen } from "@/lib/engine/rules";
@@ -21,17 +21,20 @@ export default function ProgressPage() {
   const week = useMemo(() => (profile ? weekSince(profile.startedAt) : 1), [profile]);
 
   if (profile === undefined || logs === undefined) {
-    return <div className="p-8 text-center text-muted">Loading…</div>;
+    return <div className="p-10 text-center font-mono text-sm text-muted">LOADING RECORD…</div>;
   }
 
   if (profile === null) {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-        <LogoMark size={56} />
-        <h1 className="text-2xl font-extrabold tracking-tight">Nothing to show yet</h1>
-        <p className="max-w-sm text-muted">Create your plan and finish a workout to start earning XP.</p>
-        <Link href="/onboarding" className="btn btn-primary px-10">
-          Get started
+        <LogoMark size={52} />
+        <p className="kicker text-accent">No Athlete Record</p>
+        <h1 className="text-3xl font-black uppercase tracking-tight">Track every rep & PR</h1>
+        <p className="max-w-sm text-sm leading-relaxed text-muted">
+          Build your training program and log your first workout to start earning XP, streaks, and strength charts.
+        </p>
+        <Link href="/onboarding" className="btn btn-primary mt-2 px-8">
+          Start baseline setup <ArrowRightIcon size={17} />
         </Link>
       </main>
     );
@@ -39,35 +42,63 @@ export default function ProgressPage() {
 
   const list = logs ?? [];
   const badges = computeBadges(list, week);
+  const unlockedCount = badges.filter((b) => b.unlocked).length;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-5 py-8">
-      <h1 className="animate-rise text-3xl font-extrabold tracking-tight sm:text-4xl">Your progress</h1>
+    <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:py-10">
+      <div className="animate-rise">
+        <p className="kicker text-accent">Performance Ledger</p>
+        <h1 className="mt-1 text-3xl font-black uppercase tracking-tight sm:text-4xl">Athlete progress</h1>
 
-      <div className="mt-5">
-        <ProgressSummary profile={profile} />
+        <div className="mt-5">
+          <ProgressSummary profile={profile} />
+        </div>
       </div>
 
       <ExerciseProgress sessions={sessions} />
       {!isTeen(profile.age) && <BodyWeight />}
 
-      <h2 className="mt-8 text-xl font-extrabold tracking-tight">Badges</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {badges.map((b) => (
-          <li key={b.id} className={["card p-4", b.unlocked ? "" : "opacity-60"].join(" ")}>
-            <span
+      <section aria-label="Achievements" className="mt-8">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xl font-black uppercase tracking-tight">Milestones & badges</h2>
+          <span className="font-mono text-xs font-bold text-muted">
+            {unlockedCount} / {badges.length} UNLOCKED
+          </span>
+        </div>
+
+        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {badges.map((b) => (
+            <li
+              key={b.id}
               className={[
-                "flex h-10 w-10 items-center justify-center rounded-full",
-                b.unlocked ? "bg-primary text-on-primary" : "bg-line text-muted",
+                "card p-4 transition",
+                b.unlocked ? "border-amber/50 bg-surface" : "bg-surface-2/45",
               ].join(" ")}
             >
-              {b.unlocked ? <TrophyIcon size={20} /> : <LockIcon size={20} />}
-            </span>
-            <p className="mt-2 font-bold leading-tight">{b.name}</p>
-            <p className="mt-0.5 text-xs text-muted">{b.description}</p>
-          </li>
-        ))}
-      </ul>
+              <div className="flex items-center justify-between">
+                <span
+                  className={[
+                    "flex h-10 w-10 items-center justify-center rounded-xl",
+                    b.unlocked ? "bg-amber-soft text-amber" : "bg-surface-2 text-muted",
+                  ].join(" ")}
+                >
+                  {b.unlocked ? <TrophyIcon size={20} /> : <LockIcon size={18} />}
+                </span>
+                <span
+                  className={[
+                    "font-mono text-[10px] font-bold uppercase tracking-wider",
+                    b.unlocked ? "text-amber" : "text-muted",
+                  ].join(" ")}
+                >
+                  {b.unlocked ? "EARNED" : "LOCKED"}
+                </span>
+              </div>
+              <p className="mt-3 font-display text-base font-extrabold leading-tight text-foreground">{b.name}</p>
+              <p className="mt-1 text-xs leading-snug text-muted">{b.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <WorkoutHistory sessions={sessions} xpLogs={list} />
     </div>

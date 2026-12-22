@@ -1,11 +1,10 @@
 "use client";
-// "use client" = this file runs in the browser. We need that because it uses state
-// (what the user typed) and event handlers (clicks) — things a server cannot do.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Choice from "./Choice";
 import { AvoidPicker, BudgetPicker, DietPrefPicker } from "./DietChoices";
+import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from "./Icons";
 import type { Allergen, Budget, DietPref, Goal, Level, Place, UserProfile } from "@/lib/types";
 import { isTeen, maxDaysFor } from "@/lib/engine/rules";
 import { saveProfile } from "@/lib/storage";
@@ -13,8 +12,6 @@ import { LEVEL_HINT, LEVEL_LABEL, PLACE_HINT, PLACE_LABEL, goalHint, goalLabel }
 
 type Sex = UserProfile["sex"];
 
-// The draft holds what the user has entered so far. Number inputs are kept as strings
-// while typing (so "1" and "" are allowed) and converted to numbers on submit.
 interface Draft {
   age: string;
   sex: Sex | "";
@@ -23,69 +20,83 @@ interface Draft {
   goal: Goal | "";
   level: Level | "";
   place: Place | "";
-  days: number; // 0 = not chosen yet
+  days: number;
   diet: DietPref | "";
   budget: Budget | "";
   avoid: Allergen[];
 }
 
 const EMPTY: Draft = {
-  age: "", sex: "", heightCm: "", weightKg: "", goal: "", level: "", place: "", days: 0,
-  diet: "", budget: "", avoid: [],
+  age: "",
+  sex: "",
+  heightCm: "",
+  weightKg: "",
+  goal: "",
+  level: "",
+  place: "",
+  days: 0,
+  diet: "",
+  budget: "",
+  avoid: [],
 };
 
-const STEPS = [
-  "About you", "Your body", "Your goal", "Your level", "Where you train", "Days per week",
-  "What you eat", "Food budget", "Foods to avoid",
-] as const;
-const SUBTITLES = [
-  "So we can keep your plan safe and right for your age.",
-  "Used to track your progress. Stays on your device.",
-  "Pick the one that matters most right now.",
-  "Be honest: it keeps workouts safe and fun.",
-  "We only pick exercises you can do there.",
-  "Start with what you can keep up.",
-  "We build your meal plan around this.",
-  "Roughly what you can spend on food each day.",
-  "We will leave these out of your meals.",
+const CHAPTERS = [
+  {
+    code: "01",
+    label: "Baseline",
+    title: "Athlete baseline",
+    subtitle: "Calibrates safe weekly volume and tracks your progress locally on this device.",
+  },
+  {
+    code: "02",
+    label: "Objective",
+    title: "Goal & training background",
+    subtitle: "Determines rep ranges, rest periods, and exercise complexity.",
+  },
+  {
+    code: "03",
+    label: "Schedule",
+    title: "Space & weekly cadence",
+    subtitle: "We only prescribe movements that fit your room, gear, and recovery window.",
+  },
+  {
+    code: "04",
+    label: "Nutrition",
+    title: "Indian meal blueprint",
+    subtitle: "Builds practical 7-day Indian meals matched to your plate and daily budget.",
+  },
 ] as const;
 
-const INPUT_CLASS =
-  "mt-1.5 w-full rounded-2xl border-2 border-line bg-surface px-4 py-3.5 text-lg outline-none transition placeholder:text-muted/60 focus:border-primary";
 const MIN_AGE = 15;
 
-// Returns an error message for the current step, or null if the step is fine.
 function validate(step: number, d: Draft): string | null {
   switch (step) {
     case 0: {
       const age = Number(d.age);
-      if (!d.age || !Number.isInteger(age)) return "Please enter your age.";
-      if (age < MIN_AGE) return `Level Up is for ages ${MIN_AGE} and up.`;
+      if (!d.age || !Number.isInteger(age)) return "Enter your age in years.";
+      if (age < MIN_AGE) return `Level Up is built for ages ${MIN_AGE} and above.`;
       if (age > 80) return "Please enter an age of 80 or less.";
-      if (!d.sex) return "Please pick an option.";
-      return null;
-    }
-    case 1: {
+      if (!d.sex) return "Select male, female, or other.";
       const h = Number(d.heightCm);
       const w = Number(d.weightKg);
-      if (!(h >= 120 && h <= 220)) return "Height should be between 120 and 220 cm.";
-      if (!(w >= 30 && w <= 200)) return "Weight should be between 30 and 200 kg.";
+      if (!(h >= 120 && h <= 220)) return "Height must be between 120 and 220 cm.";
+      if (!(w >= 30 && w <= 200)) return "Weight must be between 30 and 200 kg.";
       return null;
     }
+    case 1:
+      if (!d.goal) return "Choose your primary training goal.";
+      if (!d.level) return "Choose your current experience level.";
+      return null;
     case 2:
-      return d.goal ? null : "Pick a goal to continue.";
+      if (!d.place) return "Choose where you train.";
+      if (!d.days) return "Choose how many days per week you can train.";
+      return null;
     case 3:
-      return d.level ? null : "Pick your level to continue.";
-    case 4:
-      return d.place ? null : "Pick where you train.";
-    case 5:
-      return d.days ? null : "Pick how many days you can train.";
-    case 6:
-      return d.diet ? null : "Pick what you eat.";
-    case 7:
-      return d.budget ? null : "Pick a budget.";
+      if (!d.diet) return "Choose your dietary preference.";
+      if (!d.budget) return "Choose your approximate daily food budget.";
+      return null;
     default:
-      return null; // "foods to avoid" can be empty
+      return null;
   }
 }
 
@@ -96,16 +107,16 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
 
   const age = Number(draft.age);
-  const teen = draft.age !== "" && isTeen(age);
+  const teen = draft.age !== "" && age >= MIN_AGE && isTeen(age);
   const maxDays = maxDaysFor(draft.level || "beginner", age || 25);
-  const isLast = step === STEPS.length - 1;
+  const isLast = step === CHAPTERS.length - 1;
+  const current = CHAPTERS[step];
 
-  // Update one or more fields; also clear any stale error and an invalid days choice.
   function update(patch: Partial<Draft>) {
     setDraft((prev) => {
       const next = { ...prev, ...patch };
       const max = maxDaysFor(next.level || "beginner", Number(next.age) || 25);
-      if (next.days > max) next.days = 0; // e.g. switched to a level that allows fewer days
+      if (next.days > max) next.days = 0;
       return next;
     });
     setError(null);
@@ -131,7 +142,7 @@ export default function Onboarding() {
       avoid: draft.avoid,
     };
     if (!saveProfile(profile)) {
-      return setError("We could not save your profile. Your browser may be blocking storage (private mode?).");
+      return setError("Could not save your profile. Check if private browsing is blocking local storage.");
     }
     router.push("/plan");
   }
@@ -142,179 +153,255 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-5 py-8">
-      {/* Progress */}
-      <p className="text-sm font-semibold text-accent">
-        Step {step + 1} of {STEPS.length}
-      </p>
-      <div
-        className="mt-2 h-2 overflow-hidden rounded-full bg-line"
-        role="progressbar"
-        aria-valuemin={1}
-        aria-valuemax={STEPS.length}
-        aria-valuenow={step + 1}
-        aria-label="Onboarding progress"
-      >
+    <div className="mx-auto w-full max-w-xl px-5 py-8 sm:py-12">
+      {/* Segmented Chapter Indicator */}
+      <div className="mb-7">
+        <div className="flex items-center justify-between">
+          <span className="kicker text-accent">
+            Chapter {current.code} / 0{CHAPTERS.length} · {current.label}
+          </span>
+          <span className="font-mono text-xs font-semibold text-muted">
+            {Math.round(((step + 1) / CHAPTERS.length) * 100)}%
+          </span>
+        </div>
         <div
-          className="h-full rounded-full bg-primary transition-all duration-300"
-          style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-        />
+          className="mt-2.5 grid grid-cols-4 gap-1.5"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={CHAPTERS.length}
+          aria-valuenow={step + 1}
+          aria-label="Program setup progress"
+        >
+          {CHAPTERS.map((ch, idx) => (
+            <div
+              key={ch.code}
+              className={[
+                "h-1.5 rounded-full transition-colors duration-300",
+                idx <= step ? "bg-primary" : "bg-line",
+              ].join(" ")}
+            />
+          ))}
+        </div>
       </div>
 
-      {/* key={step} makes React treat each step as a new element, so the entrance animation replays. */}
-      <div key={step} className="animate-rise">
-      <h1 className="mt-7 text-3xl font-extrabold tracking-tight">{STEPS[step]}</h1>
-      <p className="mt-1 text-muted">{SUBTITLES[step]}</p>
+      <div key={step} className="card animate-rise p-5 sm:p-7">
+        <h1 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">{current.title}</h1>
+        <p className="mt-1 text-sm text-muted">{current.subtitle}</p>
 
-      <form
-        className="mt-6 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault(); // stop the browser reloading the page; we handle it ourselves
-          next();
-        }}
-      >
-        {step === 0 && (
-          <>
-            <label className="block">
-              <span className="text-sm font-medium">Your age</span>
-              <input
-                inputMode="numeric"
-                value={draft.age}
-                onChange={(e) => update({ age: e.target.value.replace(/\D/g, "").slice(0, 2) })}
-                placeholder="e.g. 17"
-                className={INPUT_CLASS}
-              />
-            </label>
-            <div role="radiogroup" aria-label="Sex" className="grid grid-cols-3 gap-2">
-              {(["male", "female", "other"] as Sex[]).map((s) => (
-                <Choice
-                  key={s}
-                  compact
-                  label={s === "other" ? "Other" : s === "male" ? "Male" : "Female"}
-                  selected={draft.sex === s}
-                  onSelect={() => update({ sex: s })}
-                />
-              ))}
-            </div>
-            {teen && (
-              <p className="rounded-2xl bg-tint p-4 text-sm">
-                You are under 18, so your plan focuses on good technique and safe, gentler workouts. Please ask a
-                parent or guardian before starting a new exercise routine.
-              </p>
-            )}
-          </>
-        )}
+        <form
+          className="mt-6 space-y-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            next();
+          }}
+        >
+          {/* CHAPTER 1: Baseline */}
+          {step === 0 && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">Age (yrs)</span>
+                  <input
+                    inputMode="numeric"
+                    value={draft.age}
+                    onChange={(e) => update({ age: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                    placeholder="18"
+                    className="input-field font-mono text-lg font-bold"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">Height (cm)</span>
+                  <input
+                    inputMode="numeric"
+                    value={draft.heightCm}
+                    onChange={(e) => update({ heightCm: e.target.value.replace(/\D/g, "").slice(0, 3) })}
+                    placeholder="170"
+                    className="input-field font-mono text-lg font-bold"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">Weight (kg)</span>
+                  <input
+                    inputMode="decimal"
+                    value={draft.weightKg}
+                    onChange={(e) => update({ weightKg: e.target.value.replace(/[^\d.]/g, "").slice(0, 5) })}
+                    placeholder="62"
+                    className="input-field font-mono text-lg font-bold"
+                  />
+                </label>
+              </div>
 
-        {step === 1 && (
-          <>
-            <label className="block">
-              <span className="text-sm font-medium">Height (cm)</span>
-              <input
-                inputMode="numeric"
-                value={draft.heightCm}
-                onChange={(e) => update({ heightCm: e.target.value.replace(/\D/g, "").slice(0, 3) })}
-                placeholder="e.g. 168"
-                className={INPUT_CLASS}
-              />
-            </label>
-            <label className="block">
-              <span className="text-sm font-medium">Weight (kg)</span>
-              <input
-                inputMode="decimal"
-                value={draft.weightKg}
-                onChange={(e) => update({ weightKg: e.target.value.replace(/[^\d.]/g, "").slice(0, 5) })}
-                placeholder="e.g. 58"
-                className={INPUT_CLASS}
-              />
-            </label>
-          </>
-        )}
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">Sex</span>
+                <div role="radiogroup" aria-label="Sex" className="grid grid-cols-3 gap-2.5">
+                  {(["male", "female", "other"] as Sex[]).map((s) => (
+                    <Choice
+                      key={s}
+                      compact
+                      label={s === "other" ? "Other" : s === "male" ? "Male" : "Female"}
+                      selected={draft.sex === s}
+                      onSelect={() => update({ sex: s })}
+                    />
+                  ))}
+                </div>
+              </div>
 
-        {step === 2 && (
-          <div role="radiogroup" aria-label="Goal" className="space-y-2">
-            {(["muscle_gain", "fat_loss", "stay_fit", "flexibility"] as Goal[]).map((g) => (
-              <Choice
-                key={g}
-                label={goalLabel(g, teen)}
-                hint={goalHint(g, teen)}
-                selected={draft.goal === g}
-                onSelect={() => update({ goal: g })}
-              />
-            ))}
-          </div>
-        )}
-
-        {step === 3 && (
-          <div role="radiogroup" aria-label="Level" className="space-y-2">
-            {(["beginner", "intermediate"] as Level[]).map((l) => (
-              <Choice
-                key={l}
-                label={LEVEL_LABEL[l]}
-                hint={LEVEL_HINT[l]}
-                selected={draft.level === l}
-                onSelect={() => update({ level: l })}
-              />
-            ))}
-          </div>
-        )}
-
-        {step === 4 && (
-          <div role="radiogroup" aria-label="Place" className="space-y-2">
-            {(["gym", "home", "yoga"] as Place[]).map((p) => (
-              <Choice
-                key={p}
-                label={PLACE_LABEL[p]}
-                hint={PLACE_HINT[p]}
-                selected={draft.place === p}
-                onSelect={() => update({ place: p })}
-              />
-            ))}
-          </div>
-        )}
-
-        {step === 5 && (
-          <>
-            <div role="radiogroup" aria-label="Days per week" className="grid grid-cols-5 gap-2">
-              {[2, 3, 4, 5, 6].map((n) => (
-                <Choice
-                  key={n}
-                  compact
-                  label={String(n)}
-                  selected={draft.days === n}
-                  disabled={n > maxDays}
-                  onSelect={() => update({ days: n })}
-                />
-              ))}
-            </div>
-            <p className="text-sm text-muted">
-              {maxDays < 6
-                ? `For your level${teen ? " and age" : ""}, we cap training at ${maxDays} days so your body can recover.`
-                : "Rest days matter: muscles grow while you recover."}
-            </p>
-          </>
-        )}
-
-        {step === 6 && <DietPrefPicker value={draft.diet} onChange={(diet) => update({ diet })} />}
-        {step === 7 && <BudgetPicker value={draft.budget} onChange={(budget) => update({ budget })} />}
-        {step === 8 && <AvoidPicker value={draft.avoid} onChange={(avoid) => update({ avoid })} />}
-
-        {error && (
-          <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          {step > 0 && (
-            <button type="button" onClick={back} className="btn btn-ghost">
-              Back
-            </button>
+              {teen && (
+                <div className="flex items-start gap-3 rounded-xl border border-forest/30 bg-forest-soft p-3.5 text-xs leading-relaxed text-foreground">
+                  <span className="mt-0.5 shrink-0 text-forest">
+                    <ShieldIcon size={18} />
+                  </span>
+                  <p>
+                    <strong className="font-bold text-forest">Teen-Safe Protocol Active:</strong> Under-18 programs use
+                    technique-first progressions, capped training days, and balanced meal habits with zero calorie
+                    deficits. Check with a parent or guardian before starting.
+                  </p>
+                </div>
+              )}
+            </>
           )}
-          <button type="submit" className="btn btn-primary flex-1">
-            {isLast ? "Create my plan" : "Next"}
-          </button>
-        </div>
-      </form>
+
+          {/* CHAPTER 2: Goal & Experience */}
+          {step === 1 && (
+            <>
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">Primary Goal</span>
+                <div role="radiogroup" aria-label="Goal" className="space-y-2">
+                  {(["muscle_gain", "fat_loss", "stay_fit", "flexibility"] as Goal[]).map((g) => (
+                    <Choice
+                      key={g}
+                      label={goalLabel(g, teen)}
+                      hint={goalHint(g, teen)}
+                      selected={draft.goal === g}
+                      onSelect={() => update({ goal: g })}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+                  Training Experience
+                </span>
+                <div role="radiogroup" aria-label="Level" className="grid gap-2 sm:grid-cols-2">
+                  {(["beginner", "intermediate"] as Level[]).map((l) => (
+                    <Choice
+                      key={l}
+                      label={LEVEL_LABEL[l]}
+                      hint={LEVEL_HINT[l]}
+                      selected={draft.level === l}
+                      onSelect={() => update({ level: l })}
+                    />
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* CHAPTER 3: Space & Days */}
+          {step === 2 && (
+            <>
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+                  Training Space
+                </span>
+                <div role="radiogroup" aria-label="Place" className="space-y-2">
+                  {(["gym", "home", "yoga"] as Place[]).map((p) => (
+                    <Choice
+                      key={p}
+                      label={PLACE_LABEL[p]}
+                      hint={PLACE_HINT[p]}
+                      selected={draft.place === p}
+                      onSelect={() => update({ place: p })}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted">Days Per Week</span>
+                  {draft.days > 0 && (
+                    <span className="font-mono text-xs font-bold text-accent">
+                      {draft.days} days · {7 - draft.days} rest days
+                    </span>
+                  )}
+                </div>
+                <div role="radiogroup" aria-label="Days per week" className="grid grid-cols-5 gap-2">
+                  {[2, 3, 4, 5, 6].map((n) => (
+                    <Choice
+                      key={n}
+                      compact
+                      label={`${n}d`}
+                      selected={draft.days === n}
+                      disabled={n > maxDays}
+                      onSelect={() => update({ days: n })}
+                    />
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  {maxDays < 6
+                    ? `Capped at ${maxDays} days/week for your ${teen ? "age & " : ""}level so joints and muscles recover properly.`
+                    : "Muscles adapt on recovery days—pick a schedule you can hit every single week."}
+                </p>
+              </div>
+            </>
+          )}
+
+          {/* CHAPTER 4: Nutrition */}
+          {step === 3 && (
+            <>
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">Food Plate</span>
+                <DietPrefPicker value={draft.diet} onChange={(diet) => update({ diet })} />
+              </div>
+
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+                  Daily Food Budget
+                </span>
+                <BudgetPicker value={draft.budget} onChange={(budget) => update({ budget })} />
+              </div>
+
+              <div>
+                <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+                  Allergies / Exclusions
+                </span>
+                <AvoidPicker value={draft.avoid} onChange={(avoid) => update({ avoid })} />
+              </div>
+
+              {/* Athlete Dossier Summary Strip */}
+              {draft.goal && draft.place && draft.days > 0 && (
+                <div className="well flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+                  <span className="font-bold text-foreground">Program Ready:</span>
+                  <span className="font-mono text-muted">
+                    {PLACE_LABEL[draft.place]} · {draft.days}d/wk · {goalLabel(draft.goal, teen)}
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-300"
+            >
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center gap-3 border-t border-line pt-5">
+            {step > 0 && (
+              <button type="button" onClick={back} className="btn btn-ghost px-5">
+                <ArrowLeftIcon size={16} /> Back
+              </button>
+            )}
+            <button type="submit" className="btn btn-primary flex-1">
+              {isLast ? "Generate my plan" : "Continue"} <ArrowRightIcon size={17} />
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

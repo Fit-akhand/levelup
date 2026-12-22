@@ -1,55 +1,123 @@
 @import "tailwindcss";
 
 /*
-  DESIGN TOKENS
-  Every color in the app comes from these named variables, so changing the look
-  (or adding a theme) means editing this block, not hunting through components.
-  Contrast note: the green button uses DARK text, because white on this green is hard to read.
+  EDITORIAL ATHLETIC DESIGN SYSTEM
+  Warm limestone paper & deep carbon ink in light mode; matte obsidian & warm chalk in dark mode.
+  Every foreground/surface pair exceeds WCAG AA (5.1:1 to 18.5:1) with zero washed-out mid-tone tints.
 */
 :root {
-  --background: #f6f9f7;
-  --foreground: #0d1512;
+  --background: #f4f1ea;
+  --foreground: #141311;
   --surface: #ffffff;
-  --line: #dfe7e3;
-  --muted: #55655e;
-  --primary: #10b981;
-  --on-primary: #022c22;
-  --accent-text: #047857;
-  --tint: rgba(16, 185, 129, 0.1);
-  --glow: rgba(16, 185, 129, 0.18);
-  /* Space taken by the notch and home bar. Capacitor sets the first name on older Android phones. */
+  --surface-2: #ebe6dc;
+  --surface-ink: #161513;
+  --surface-ink-fg: #faf8f4;
+  --surface-ink-muted: #b5afa4;
+  --line: #d5cfc2;
+  --line-strong: #141311;
+  --muted: #57534e;
+
+  /* Signal Vermilion — athletic primary */
+  --primary: #c9380e;
+  --primary-hover: #df4113;
+  --on-primary: #ffffff;
+  --accent-text: #b8320a;
+  --primary-soft: #fce8e1;
+
+  /* Forest Pine — completion, nutrition, safe recovery */
+  --forest: #156030;
+  --forest-soft: #e2f1e7;
+
+  /* Medal Amber — streaks, personal records, trophies */
+  --amber: #9a4406;
+  --amber-soft: #faecd4;
+
+  /* Neutral warm tint so secondary fills don't drown in color */
+  --tint: #ebe6dc;
+
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0f0d;
-    --foreground: #eef4f1;
-    --surface: #121a17;
-    --line: #23302b;
-    --muted: #94a69d;
-    --primary: #10b981;
-    --on-primary: #022c22;
-    --accent-text: #34d399;
-    --tint: rgba(52, 211, 153, 0.12);
-    --glow: rgba(16, 185, 129, 0.22);
+  :root:not([data-theme="light"]) {
+    --background: #0e0e0c;
+    --foreground: #f5f2eb;
+    --surface: #171714;
+    --surface-2: #22211d;
+    --surface-ink: #201f1b;
+    --surface-ink-fg: #faf8f4;
+    --surface-ink-muted: #a8a29a;
+    --line: #2e2c27;
+    --line-strong: #f5f2eb;
+    --muted: #a8a29a;
+
+    --primary: #f45b2c;
+    --primary-hover: #ff6c3f;
+    --on-primary: #110704;
+    --accent-text: #ff7a52;
+    --primary-soft: rgba(244, 91, 44, 0.16);
+
+    --forest: #4ade80;
+    --forest-soft: rgba(74, 222, 128, 0.14);
+
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+
+    --tint: #22211d;
   }
 }
 
-/* Makes the variables usable as Tailwind classes: bg-surface, text-muted, border-line... */
+:root[data-theme="dark"] {
+  --background: #0e0e0c;
+  --foreground: #f5f2eb;
+  --surface: #171714;
+  --surface-2: #22211d;
+  --surface-ink: #201f1b;
+  --surface-ink-fg: #faf8f4;
+  --surface-ink-muted: #a8a29a;
+  --line: #2e2c27;
+  --line-strong: #f5f2eb;
+  --muted: #a8a29a;
+
+  --primary: #f45b2c;
+  --primary-hover: #ff6c3f;
+  --on-primary: #110704;
+  --accent-text: #ff7a52;
+  --primary-soft: rgba(244, 91, 44, 0.16);
+
+  --forest: #4ade80;
+  --forest-soft: rgba(74, 222, 128, 0.14);
+
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.14);
+
+  --tint: #22211d;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-ink: var(--surface-ink);
+  --color-surface-ink-fg: var(--surface-ink-fg);
+  --color-surface-ink-muted: var(--surface-ink-muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-forest: var(--forest);
+  --color-forest-soft: var(--forest-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
   --color-tint: var(--tint);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-archivo);
+  --font-sans: var(--font-instrument);
+  --font-mono: var(--font-jetbrains);
 }
 
 html {
@@ -59,63 +127,155 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Keyboard users get a clear focus ring everywhere. */
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
 @layer components {
+  .kicker {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 3rem; /* 48px: a comfortable touch target on phones */
-    padding: 0.75rem 1.5rem;
-    border-radius: 9999px;
+    min-height: 3rem;
+    padding: 0.75rem 1.35rem;
+    border-radius: 0.75rem;
     font-weight: 700;
-    transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition:
+      transform 0.12s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
   }
-  .btn:active {
-    transform: scale(0.97);
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
   }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .btn-primary {
     background: var(--primary);
     color: var(--on-primary);
-    box-shadow: 0 6px 20px -8px var(--primary);
+    border: 1.5px solid transparent;
   }
-  .btn-primary:hover {
-    filter: brightness(1.08);
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
   }
+
+  .btn-ink {
+    background: var(--foreground);
+    color: var(--background);
+    border: 1.5px solid var(--foreground);
+  }
+  .btn-ink:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
   .btn-sm {
-    min-height: 2.5rem;
-    padding: 0.5rem 1.1rem;
-    font-size: 0.875rem;
+    min-height: 2.35rem;
+    padding: 0.45rem 0.95rem;
+    font-size: 0.85rem;
+    border-radius: 0.625rem;
   }
+
   .btn-ghost {
-    border: 2px solid var(--line);
+    background: var(--surface);
+    border: 1.5px solid var(--line);
     color: var(--foreground);
   }
-  .btn-ghost:hover {
-    border-color: var(--primary);
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
   }
+
   .card {
     background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 1rem;
+  }
+
+  .card-ink {
+    background: var(--surface-ink);
+    color: var(--surface-ink-fg);
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1rem;
+  }
+
+  .well {
+    background: var(--surface-2);
+    border-radius: 0.75rem;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
     border: 1px solid var(--line);
-    border-radius: 1.25rem;
+    background: var(--surface);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .input-field {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    padding: 0.75rem 1rem;
+    color: var(--foreground);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input-field::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+  }
+  .input-field:focus {
+    border-color: var(--line-strong);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+
+  .editorial-grid {
+    background-image:
+      linear-gradient(to right, var(--line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 }
 
-/* Gentle entrance animation for screens and cards. */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -123,10 +283,9 @@ body {
   }
 }
 .animate-rise {
-  animation: rise 0.4s ease-out both;
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Respect users who ask their device to reduce motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

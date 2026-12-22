@@ -2,16 +2,14 @@
 
 import { useMemo, useState } from "react";
 import DietSetup from "./DietSetup";
-import { InfoIcon } from "./Icons";
+import { InfoIcon, ShieldIcon, ShuffleIcon, SlidersIcon } from "./Icons";
 import { foods } from "@/data/foods";
 import { meals } from "@/data/meals";
 import { generateDiet } from "@/lib/diet/generateDiet";
 import { computeTargets } from "@/lib/diet/nutrition";
 import { ALLERGEN_LABEL, BUDGET_LABEL, DIET_LABEL, SLOT_LABEL } from "@/lib/labels";
-import type { Allergen, DietPref, UserProfile } from "@/lib/types";
+import type { Allergen, DietPref, MealSlot, UserProfile } from "@/lib/types";
 
-// Protein examples that respect the person's food choices (no eggs for vegetarians, no dairy
-// for someone avoiding it...).
 function proteinExamples(diet: DietPref, avoid: Allergen[]): string {
   const list = ["dal", "chana", "soya chunks"];
   if (!avoid.includes("dairy")) list.push("curd", "paneer");
@@ -20,10 +18,16 @@ function proteinExamples(diet: DietPref, avoid: Allergen[]): string {
   return list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}` : list[0];
 }
 
-// Rendered only once the profile has food preferences (see the diet page).
+const SLOT_TIME: Record<MealSlot, string> = {
+  breakfast: "MORNING · 08:00",
+  lunch: "MIDDAY · 13:00",
+  snack: "PRE/POST · 17:00",
+  dinner: "EVENING · 20:30",
+};
+
 export default function DietView({ profile }: { profile: UserProfile }) {
   const [editing, setEditing] = useState(false);
-  const [variant, setVariant] = useState(0); // bump to "shuffle" the meals
+  const [variant, setVariant] = useState(0);
   const [dayNo, setDayNo] = useState(1);
 
   const diet = profile.diet!;
@@ -47,117 +51,199 @@ export default function DietView({ profile }: { profile: UserProfile }) {
   const day = plan.days[dayNo - 1];
   const { targets } = plan;
 
+  const macroKcalTotal = targets.proteinG * 4 + targets.carbsG * 4 + targets.fatG * 9 || 1;
+  const pShare = Math.round(((targets.proteinG * 4) / macroKcalTotal) * 100);
+  const cShare = Math.round(((targets.carbsG * 4) / macroKcalTotal) * 100);
+  const fShare = Math.max(0, 100 - pShare - cShare);
+
   return (
-    <div className="mx-auto w-full max-w-2xl px-5 py-8">
+    <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:py-10">
       <div className="animate-rise">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Your meal plan</h1>
-        <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
-          {[DIET_LABEL[diet], BUDGET_LABEL[budget], ...avoid.map((a) => `No ${ALLERGEN_LABEL[a].split(" (")[0].toLowerCase()}`)].map((c) => (
-            <span key={c} className="rounded-full bg-tint px-3 py-1.5 text-accent">
+        {/* Masthead + Quick Controls */}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="kicker text-accent">7-Day Indian Kitchen Menu</p>
+            <h1 className="mt-1 text-3xl font-black uppercase tracking-tight sm:text-4xl">Nutrition plan</h1>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost btn-sm" onClick={() => setVariant((v) => v + 1)}>
+              <ShuffleIcon size={14} /> Shuffle menu
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setEditing(true)}>
+              <SlidersIcon size={14} /> Preferences
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          {[
+            DIET_LABEL[diet],
+            BUDGET_LABEL[budget],
+            ...avoid.map((a) => `No ${ALLERGEN_LABEL[a].split(" (")[0].toLowerCase()}`),
+          ].map((c) => (
+            <span key={c} className="tag">
               {c}
             </span>
           ))}
         </div>
 
-        {/* Adults see their targets; under-18s never see calorie numbers. */}
+        {/* Adult Macro Ledger vs Teen-Safe Plate Protocol */}
         {targets.showNumbers ? (
-          <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: "Calories / day", value: `~${targets.kcal}` },
-              { label: "Protein", value: `${targets.proteinG} g` },
-              { label: "Carbs", value: `${targets.carbsG} g` },
-              { label: "Fat", value: `${targets.fatG} g` },
-            ].map((s) => (
-              <div key={s.label} className="card px-3 py-4 text-center">
-                <dd className="text-xl font-extrabold">{s.value}</dd>
-                <dt className="mt-0.5 text-xs font-medium text-muted">{s.label}</dt>
+          <div className="card mt-5 overflow-hidden">
+            <dl className="grid grid-cols-2 divide-x divide-y divide-line sm:grid-cols-4 sm:divide-y-0">
+              {[
+                { label: "Daily Target", value: `${targets.kcal}`, unit: "kcal" },
+                { label: "Protein", value: `${targets.proteinG}g`, unit: `${pShare}%` },
+                { label: "Carbs", value: `${targets.carbsG}g`, unit: `${cShare}%` },
+                { label: "Fats", value: `${targets.fatG}g`, unit: `${fShare}%` },
+              ].map((s) => (
+                <div key={s.label} className="px-4 py-3.5">
+                  <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">{s.label}</dt>
+                  <dd className="mt-1 flex items-baseline gap-1.5">
+                    <span className="font-display text-2xl font-black tracking-tight">{s.value}</span>
+                    <span className="font-mono text-xs text-muted">{s.unit}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {/* Visual Macro Split Bar */}
+            <div className="border-t border-line bg-surface-2/60 px-4 py-2.5">
+              <div className="flex h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                <div className="bg-primary" style={{ width: `${pShare}%` }} />
+                <div className="bg-forest" style={{ width: `${cShare}%` }} />
+                <div className="bg-amber" style={{ width: `${fShare}%` }} />
               </div>
-            ))}
-          </dl>
+              <div className="mt-1.5 flex flex-wrap gap-4 font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-primary" /> Protein {pShare}%
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-forest" /> Carbs {cShare}%
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-amber" /> Fats {fShare}%
+                </span>
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="card mt-5 p-4 text-sm">
-            <p className="font-bold text-accent">Eat well, not less</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
-              <li>Eat 3 meals and a snack every day. Do not skip meals.</li>
-              <li>Fill about half your plate with sabzi, dal and salad.</li>
-              <li>Have protein at every meal: {proteinExamples(diet, avoid)}.</li>
-              <li>Drink water through the day.</li>
+          <div className="card mt-5 border-forest/35 bg-forest-soft/50 p-5">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-forest">
+              <ShieldIcon size={17} /> Fuel Well — Teen Growth Protocol
+            </p>
+            <ul className="mt-2.5 grid gap-2 text-sm text-foreground sm:grid-cols-2">
+              <li className="rounded-lg bg-surface/80 px-3 py-2">• Eat 3 full meals + 1 snack daily. Never skip meals.</li>
+              <li className="rounded-lg bg-surface/80 px-3 py-2">• Fill half your plate with sabzi, dal, and fresh salad.</li>
+              <li className="rounded-lg bg-surface/80 px-3 py-2">
+                • Anchor every meal with protein: {proteinExamples(diet, avoid)}.
+              </li>
+              <li className="rounded-lg bg-surface/80 px-3 py-2">• Keep water within reach before and after training.</li>
             </ul>
           </div>
         )}
 
-        <div className="mt-5 rounded-2xl bg-tint p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-accent">
-            <InfoIcon size={18} /> Good to know
+        {/* Kitchen Notes */}
+        <div className="card mt-5 p-4">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
+            <span className="text-accent"><InfoIcon size={16} /></span> Kitchen Notes
           </p>
-          <ul className="mt-2 space-y-1.5 text-sm">
+          <ul className="mt-2 space-y-1 text-sm text-muted">
             {plan.notes.map((n) => (
-              <li key={n} className="leading-snug">
-                {n}
+              <li key={n} className="flex gap-2 leading-snug">
+                <span className="font-mono text-accent">·</span>
+                <span>{n}</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      {/* Day picker */}
-      <div className="mt-8 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Day of the week">
-        {plan.days.map((d) => (
-          <button
-            key={d.day}
-            role="tab"
-            aria-selected={dayNo === d.day}
-            onClick={() => setDayNo(d.day)}
-            className={[
-              "shrink-0 rounded-full border-2 px-4 py-2 text-sm font-bold transition",
-              dayNo === d.day ? "border-primary bg-primary text-on-primary" : "border-line text-muted hover:border-primary/60",
-            ].join(" ")}
-          >
-            Day {d.day}
-          </button>
-        ))}
+      {/* 7-Day Segmented Switcher */}
+      <div
+        className="mt-8 grid grid-cols-7 gap-1.5"
+        role="tablist"
+        aria-label="Day of the week"
+      >
+        {plan.days.map((d) => {
+          const active = dayNo === d.day;
+          return (
+            <button
+              key={d.day}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setDayNo(d.day)}
+              className={[
+                "rounded-xl border-[1.5px] px-1 py-2.5 text-center transition cursor-pointer",
+                active
+                  ? "border-primary bg-primary text-on-primary"
+                  : "border-line bg-surface text-foreground hover:border-line-strong",
+              ].join(" ")}
+            >
+              <span className="block font-display text-sm font-extrabold">D{d.day}</span>
+              <span className={["block font-mono text-[10px]", active ? "opacity-90" : "text-muted"].join(" ")}>
+                ₹{d.cost}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Meals for the chosen day */}
-      <div key={`${dayNo}-${variant}`} className="mt-4 space-y-4 animate-rise">
+      {/* Daily Menu Sheet */}
+      <div key={`${dayNo}-${variant}`} className="mt-5 space-y-3.5 animate-rise">
         {day.meals.map((meal, i) => (
-          <section key={`${meal.comboId}-${i}`} className="card p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-accent">{SLOT_LABEL[meal.slot]}</p>
-              <p className="text-xs font-medium text-muted">
-                ~₹{meal.cost}
-                {targets.showNumbers && ` · ${meal.kcal} kcal · ${meal.protein} g protein`}
-              </p>
+          <section key={`${meal.comboId}-${i}`} className="card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-background">
+                  {SLOT_LABEL[meal.slot]}
+                </span>
+                <span className="font-mono text-[11px] text-muted">{SLOT_TIME[meal.slot]}</span>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold">
+                <span className="text-muted">~₹{meal.cost}</span>
+                {targets.showNumbers && (
+                  <>
+                    <span className="text-line">·</span>
+                    <span className="text-muted">{meal.kcal} kcal</span>
+                    <span className="rounded bg-forest-soft px-2 py-0.5 font-bold text-forest">
+                      {meal.protein}g P
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
-            <h2 className="mt-1 text-lg font-bold leading-snug">{meal.name}</h2>
-            <ul className="mt-2 space-y-1 text-sm text-muted">
+
+            <h2 className="mt-3 font-display text-lg font-extrabold leading-snug">{meal.name}</h2>
+            <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
               {meal.items.map((item) => (
-                <li key={item.foodId}>• {item.label}</li>
+                <li
+                  key={item.foodId}
+                  className="flex items-center gap-2 rounded-lg bg-surface-2/65 px-3 py-1.5 text-sm font-medium text-foreground"
+                >
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                  {item.label}
+                </li>
               ))}
             </ul>
           </section>
         ))}
 
-        <div className="card flex flex-wrap items-center justify-between gap-2 bg-tint px-4 py-3 text-sm font-semibold">
-          <span>Food cost today: about ₹{day.cost}</span>
+        {/* Day Total Ledger */}
+        <div className="card-ink flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm">
+          <div>
+            <p className="kicker text-surface-ink-muted">Day {day.day} Summary</p>
+            <p className="mt-0.5 font-display text-lg font-extrabold">Estimated market cost: ~₹{day.cost}</p>
+          </div>
           {targets.showNumbers && (
-            <span className="text-muted">
-              {day.kcal} kcal · {day.protein} g protein
-            </span>
+            <div className="font-mono text-xs font-bold text-amber-300">
+              {day.kcal} KCAL · {day.protein}G PROTEIN
+            </div>
           )}
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <button className="btn btn-ghost" onClick={() => setVariant((v) => v + 1)}>
-          Shuffle meals
-        </button>
-        <button className="btn btn-ghost" onClick={() => setEditing(true)}>
-          Change food preferences
-        </button>
-      </div>
-      <p className="mt-4 text-xs text-muted">
-        Average cost this week: about ₹{plan.avgCost} a day (your budget: up to ₹{plan.budgetCap}).
+      <p className="mt-5 font-mono text-xs text-muted">
+        WEEKLY AVG: ~₹{plan.avgCost}/DAY (BUDGET CAP: ₹{plan.budgetCap}/DAY)
       </p>
     </div>
   );

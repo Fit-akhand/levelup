@@ -1,19 +1,24 @@
 "use client";
-// Choose reminder days and time. Only shown inside the Android/iPhone app.
+
 import { useState } from "react";
 import { useIsNative } from "@/lib/native";
 import { saveReminders, useReminders, type Reminders } from "@/lib/reminders";
 
 const DAYS = [
-  { id: 2, label: "Mon" }, { id: 3, label: "Tue" }, { id: 4, label: "Wed" }, { id: 5, label: "Thu" },
-  { id: 6, label: "Fri" }, { id: 7, label: "Sat" }, { id: 1, label: "Sun" },
+  { id: 2, label: "Mon" },
+  { id: 3, label: "Tue" },
+  { id: 4, label: "Wed" },
+  { id: 5, label: "Thu" },
+  { id: 6, label: "Fri" },
+  { id: 7, label: "Sat" },
+  { id: 1, label: "Sun" },
 ];
 
 const MESSAGES = {
-  saved: "Reminders are on.",
-  off: "Reminders are off.",
-  denied: "Notifications are blocked. Allow them for Level Up in your phone's settings, then try again.",
-  failed: "Could not set reminders. Please try again.",
+  saved: "Training reminders scheduled.",
+  off: "Reminders turned off.",
+  denied: "Notifications are blocked. Enable them for Level Up in device settings.",
+  failed: "Could not schedule reminders. Please try again.",
 };
 
 export default function ReminderSettings() {
@@ -30,8 +35,11 @@ function Form({ saved }: { saved: Reminders | null }) {
 
   return (
     <details className="card mt-5 p-4">
-      <summary className="cursor-pointer font-bold">
-        Workout reminders <span className="text-sm font-medium text-muted">{saved && saved.days.length > 0 ? `· on, ${saved.time}` : "· off"}</span>
+      <summary className="cursor-pointer text-sm font-bold">
+        Training Reminders{" "}
+        <span className="font-mono text-xs font-medium text-muted">
+          {saved && saved.days.length > 0 ? `· ACTIVE (${saved.time})` : "· OFF"}
+        </span>
       </summary>
       <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
         {DAYS.map((d) => {
@@ -55,14 +63,22 @@ function Form({ saved }: { saved: Reminders | null }) {
           value={time}
           onChange={(e) => e.target.value && setTime(e.target.value)}
           aria-label="Reminder time"
-          className="flex-1 rounded-xl border-2 border-line bg-surface px-3 py-2 outline-none focus:border-primary"
+          className="input-field flex-1 py-2 font-mono text-sm"
         />
-        <button type="button" className="btn btn-primary btn-sm" onClick={async () => setStatus(await saveReminders({ days, time }))}>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={async () => setStatus(await saveReminders({ days, time }))}
+        >
           Save
         </button>
       </div>
-      {status && <p role="status" className="mt-3 text-sm font-semibold text-accent">{MESSAGES[status]}</p>}
-      <p className="mt-3 text-xs text-muted">Choose no days to switch reminders off.</p>
+      {status && (
+        <p role="status" className="mt-3 text-xs font-semibold text-forest">
+          {MESSAGES[status]}
+        </p>
+      )}
+      <p className="mt-2 text-xs text-muted">Deselect all days to turn reminders off.</p>
     </details>
   );
 }

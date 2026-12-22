@@ -1,18 +1,26 @@
 import { CheckIcon } from "./Icons";
 
-// A big tappable option card, used for goal / level / place / days.
-// It is a <button> (not a div) so keyboards and screen readers work for free.
 interface ChoiceProps {
   label: string;
   hint?: string;
+  badge?: string;
   selected: boolean;
   disabled?: boolean;
-  compact?: boolean; // centered, for short labels like "Male" or "3"
-  multi?: boolean; // several can be selected at once (checkbox) instead of exactly one (radio)
+  compact?: boolean;
+  multi?: boolean;
   onSelect: () => void;
 }
 
-export default function Choice({ label, hint, selected, disabled, compact, multi, onSelect }: ChoiceProps) {
+export default function Choice({
+  label,
+  hint,
+  badge,
+  selected,
+  disabled,
+  compact,
+  multi,
+  onSelect,
+}: ChoiceProps) {
   return (
     <button
       type="button"
@@ -21,18 +29,41 @@ export default function Choice({ label, hint, selected, disabled, compact, multi
       disabled={disabled}
       onClick={onSelect}
       className={[
-        "relative w-full rounded-2xl border-2 px-4 py-3.5 transition active:scale-[0.98]",
+        "relative w-full rounded-xl border-[1.5px] px-4 py-3 transition active:scale-[0.99]",
         compact ? "text-center" : "text-left",
-        selected ? "border-primary bg-tint" : "border-line bg-surface hover:border-primary/60",
-        disabled ? "cursor-not-allowed opacity-35 hover:border-line" : "",
+        selected
+          ? "border-primary bg-primary-soft/70 text-foreground shadow-[inset_0_0_0_1px_var(--primary)]"
+          : "border-line bg-surface text-foreground hover:border-line-strong",
+        disabled ? "cursor-not-allowed opacity-35 hover:border-line" : "cursor-pointer",
       ].join(" ")}
     >
-      <span className={["block font-bold", compact ? "" : "pr-8"].join(" ")}>{label}</span>
-      {hint && <span className="mt-0.5 block text-sm text-muted">{hint}</span>}
-      {selected && !compact && (
-        <span className="absolute right-3 top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-on-primary">
-          <CheckIcon size={14} />
-        </span>
+      {compact ? (
+        <span className="block font-display text-base font-extrabold">{label}</span>
+      ) : (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold leading-snug text-foreground">{label}</span>
+              {badge && (
+                <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+                  {badge}
+                </span>
+              )}
+            </div>
+            {hint && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{hint}</span>}
+          </div>
+          <span
+            className={[
+              "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border transition",
+              multi ? "rounded-md" : "rounded-full",
+              selected
+                ? "border-primary bg-primary text-on-primary"
+                : "border-line bg-surface-2 text-transparent",
+            ].join(" ")}
+          >
+            <CheckIcon size={12} />
+          </span>
+        </div>
       )}
     </button>
   );

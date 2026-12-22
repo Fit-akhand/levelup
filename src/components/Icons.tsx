@@ -1,5 +1,4 @@
-// Small inline SVG icons. Inline SVG means no extra downloads, they scale crisply,
-// and they take their color from the text color (stroke="currentColor").
+// Crisp geometric inline SVG icons (stroke="currentColor").
 import type { ReactNode } from "react";
 
 function Icon({ children, size = 24 }: { children: ReactNode; size?: number }) {
@@ -24,34 +23,44 @@ type P = { size?: number };
 
 export const DumbbellIcon = (p: P) => (
   <Icon {...p}>
-    <path d="M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12" />
+    <path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11" />
   </Icon>
 );
 export const HomeIcon = (p: P) => (
   <Icon {...p}>
-    <path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6" />
+    <path d="M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-6h4v6" />
   </Icon>
 );
 export const YogaIcon = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="5" r="2" />
-    <path d="M12 8v5M7 10h10M12 13l-5 5M12 13l5 5" />
+    <path d="M12 8.5v4.5M6.5 10.5h11M12 13l-4.5 5.5M12 13l4.5 5.5" />
   </Icon>
 );
 export const CheckIcon = (p: P) => (
   <Icon {...p}>
-    <path d="m5 12 5 5 9-10" />
+    <path d="m4.5 12.5 5 5 10-11" />
   </Icon>
 );
 export const ClockIcon = (p: P) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
+    <path d="M12 7v5l3.2 2" />
   </Icon>
 );
 export const ChevronDownIcon = (p: P) => (
   <Icon {...p}>
     <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+export const ArrowRightIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+export const ArrowLeftIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
   </Icon>
 );
 export const ShieldIcon = (p: P) => (
@@ -62,12 +71,12 @@ export const ShieldIcon = (p: P) => (
 );
 export const FlameIcon = (p: P) => (
   <Icon {...p}>
-    <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9Z" />
+    <path d="M12 3c1.2 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2 0 2 1 3.2 2 3.2 0-3-1-5 1-9Z" />
   </Icon>
 );
 export const PlayIcon = (p: P) => (
   <Icon {...p}>
-    <path d="M7 4v16l13-8Z" />
+    <path d="M7 4.5v15l12.5-7.5Z" />
   </Icon>
 );
 export const XIcon = (p: P) => (
@@ -110,5 +119,42 @@ export const BookIcon = (p: P) => (
 export const ChartIcon = (p: P) => (
   <Icon {...p}>
     <path d="M4 20h16M7 16v-4M12 16V6M17 16V9" />
+  </Icon>
+);
+export const SearchIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </Icon>
+);
+export const ShuffleIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+  </Icon>
+);
+export const SlidersIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 6h16M8 3v6M4 12h16M16 9v6M4 18h16M11 15v6" />
+  </Icon>
+);
+export const VolumeIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12" />
+  </Icon>
+);
+export const VolumeOffIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M11 5 6 9H3v6h3l5 4V5ZM22 9l-6 6M16 9l6 6" />
+  </Icon>
+);
+export const SunIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+  </Icon>
+);
+export const MoonIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
   </Icon>
 );

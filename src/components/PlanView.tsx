@@ -9,7 +9,7 @@ import { clearProgress, useProgress } from "@/lib/progress";
 import { clearDraft, clearSwaps } from "@/lib/trainingStore";
 import { usePlan } from "@/lib/usePlan";
 import type { Exercise, PlanDay, PlannedExercise, UserProfile } from "@/lib/types";
-import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, PlayIcon } from "./Icons";
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, PlayIcon } from "./Icons";
 import ExerciseDemo from "./ExerciseDemo";
 import ReminderSettings from "./ReminderSettings";
 import SwapExercise from "./SwapExercise";
@@ -19,19 +19,17 @@ import WelcomeOffer from "./WelcomeOffer";
 const exerciseById = new Map(library.map((e) => [e.id, e]));
 
 function amount(x: PlannedExercise): string {
-  const base = x.unit === "seconds" ? `${x.sets} × ${x.reps}s` : `${x.sets} × ${x.reps}`;
-  return x.kg ? `${base} · ${x.kg} kg` : base;
+  const base = x.unit === "seconds" ? `${x.sets}×${x.reps}s` : `${x.sets}×${x.reps}`;
+  return x.kg ? `${base} · ${x.kg}kg` : base;
 }
 
-// A short label for the kind of work, shown as a small tag.
 function kindLabel(e: Exercise): string {
   if (e.pattern === "cardio") return "Cardio";
-  if (e.pattern === "mobility" || e.pattern === "breathing") return e.type === "yoga" ? "Yoga" : "Stretch";
+  if (e.pattern === "mobility" || e.pattern === "breathing") return e.type === "yoga" ? "Yoga" : "Mobility";
   if (e.pattern === "core") return "Core";
-  return e.role === "compound" ? "Strength" : "Isolation";
+  return e.role === "compound" ? "Compound" : "Isolation";
 }
 
-// Rough session length: ~3 seconds per rep, or the timed seconds, plus rest, plus a 5 minute warm-up.
 function estimateMinutes(day: PlanDay): number {
   const seconds = day.exercises.reduce((total, x) => {
     const work = x.unit === "seconds" ? x.reps : x.reps * 3;
@@ -42,153 +40,237 @@ function estimateMinutes(day: PlanDay): number {
 
 export default function PlanView({ profile }: { profile: UserProfile }) {
   const teen = isTeen(profile.age);
-  const plan = usePlan(profile); // runs the plan engine (remembered until the profile changes)
+  const plan = usePlan(profile);
   const logs = useProgress();
   const isDone = (dayNo: number) => (logs ?? []).some((l) => l.week === plan.week && l.day === dayNo);
 
   const totalExercises = plan.days.reduce((n, d) => n + d.exercises.length, 0);
   const avgMinutes = Math.round(plan.days.reduce((n, d) => n + estimateMinutes(d), 0) / plan.days.length);
+  const completedDaysCount = plan.days.filter((d) => isDone(d.day)).length;
+  const nextUpDay = plan.days.find((d) => !isDone(d.day));
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-5 py-8">
+    <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:py-10">
+      {/* Masthead */}
       <div className="animate-rise">
-        <p className="text-sm font-semibold text-accent">Week {plan.week}</p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Your plan</h1>
-        <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="kicker text-accent">
+              Week {String(plan.week).padStart(2, "0")} · Training Block
+            </p>
+            <h1 className="mt-1 text-3xl font-black uppercase tracking-tight sm:text-4xl">Your training plan</h1>
+          </div>
+          <p className="font-mono text-xs font-bold text-muted">
+            {completedDaysCount}/{plan.days.length} SESSIONS LOGGED
+          </p>
+        </div>
+
+        <div className="mt-3.5 flex flex-wrap gap-2">
           {[goalLabel(profile.goal, teen), LEVEL_LABEL[profile.level], PLACE_LABEL[profile.place]].map((chip) => (
-            <span key={chip} className="rounded-full bg-tint px-3 py-1.5 text-accent">
+            <span key={chip} className="tag">
               {chip}
             </span>
           ))}
         </div>
 
+        {/* Next Session Spotlight Banner */}
+        {nextUpDay && (
+          <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border-[1.5px] border-primary/50 bg-primary-soft/60 p-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="kicker text-accent">Up Next · Day {String(nextUpDay.day).padStart(2, "0")}</p>
+              <p className="mt-0.5 font-display text-lg font-extrabold text-foreground">{nextUpDay.title}</p>
+              <p className="text-xs font-medium text-muted">
+                ~{estimateMinutes(nextUpDay)} min · {nextUpDay.exercises.length} movements
+              </p>
+            </div>
+            <Link href={`/workout/${nextUpDay.day}`} className="btn btn-primary shrink-0 px-6">
+              <PlayIcon size={16} /> Start Day {nextUpDay.day}
+            </Link>
+          </div>
+        )}
+
         <div className="mt-5 space-y-4">
-          <WelcomeOffer />
           <ProgressSummary profile={profile} />
+          <WelcomeOffer />
         </div>
 
-        {/* Quick stats */}
-        <dl className="mt-5 grid grid-cols-3 gap-3">
+        {/* Architectural Stats Ledger */}
+        <dl className="card mt-5 grid grid-cols-3 divide-x divide-line overflow-hidden">
           {[
-            { label: "Days a week", value: String(plan.days.length) },
-            { label: "Exercises", value: String(totalExercises) },
-            { label: "Min / session", value: `~${avgMinutes}` },
+            { label: "Days / Week", value: String(plan.days.length) },
+            { label: "Movements", value: String(totalExercises) },
+            { label: "Avg Session", value: `${avgMinutes}m` },
           ].map((s) => (
-            <div key={s.label} className="card px-3 py-4 text-center">
-              <dd className="text-2xl font-extrabold">{s.value}</dd>
-              <dt className="mt-0.5 text-xs font-medium text-muted">{s.label}</dt>
+            <div key={s.label} className="px-3 py-3.5 text-center">
+              <dd className="font-display text-2xl font-black tracking-tight">{s.value}</dd>
+              <dt className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                {s.label}
+              </dt>
             </div>
           ))}
         </dl>
 
         <ReminderSettings />
 
-        {/* Safety notes */}
-        <div className="mt-5 rounded-2xl bg-tint p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-accent">
-            <InfoIcon size={18} /> Good to know
+        {/* Coaching Notes */}
+        <div className="card mt-5 p-4">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
+            <span className="text-accent"><InfoIcon size={16} /></span> Block Guidelines
           </p>
-          <ul className="mt-2 space-y-1.5 text-sm">
+          <ul className="mt-2.5 space-y-1.5 text-sm text-muted">
             {plan.notes.map((n) => (
-              <li key={n} className="leading-snug">
-                {n}
+              <li key={n} className="flex gap-2 leading-snug">
+                <span className="font-mono text-accent">·</span>
+                <span>{n}</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
 
+      {/* Session Cards */}
       <div className="mt-8 space-y-5">
-        {plan.days.map((day, i) => (
-          <section
-            key={day.day}
-            className="card animate-rise overflow-hidden"
-            style={{ animationDelay: `${Math.min(i, 5) * 70}ms` }}
-          >
-            <header className="flex items-center gap-3 border-b border-line bg-tint px-4 py-3.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-on-primary">
-                {day.day}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-lg font-bold leading-tight">{day.title}</h2>
-                <p className="flex items-center gap-1.5 text-sm text-muted">
-                  {isDone(day.day) ? (
-                    <span className="flex items-center gap-1 font-bold text-accent">
-                      <CheckIcon size={14} /> Done this week
-                    </span>
-                  ) : (
-                    <>
-                      <ClockIcon size={14} /> ~{estimateMinutes(day)} min · {day.exercises.length} moves
-                    </>
-                  )}
-                </p>
-              </div>
-              <Link href={`/workout/${day.day}`} className="btn btn-primary btn-sm shrink-0">
-                <PlayIcon size={14} /> {isDone(day.day) ? "Redo" : "Start"}
-              </Link>
-            </header>
+        {plan.days.map((day, i) => {
+          const done = isDone(day.day);
+          return (
+            <section
+              key={day.day}
+              className="card animate-rise overflow-hidden"
+              style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}
+            >
+              <header className="flex items-center gap-3.5 border-b border-line bg-surface-2/65 px-4 py-3.5">
+                <span
+                  className={[
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-extrabold",
+                    done ? "bg-forest text-white dark:text-black" : "bg-foreground text-background",
+                  ].join(" ")}
+                >
+                  {done ? <CheckIcon size={18} /> : `D${day.day}`}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate font-display text-lg font-extrabold leading-tight">{day.title}</h2>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-muted">
+                    {done ? (
+                      <span className="font-bold text-forest">Completed this week</span>
+                    ) : (
+                      <>
+                        <ClockIcon size={13} /> ~{estimateMinutes(day)} min · {day.exercises.length} movements
+                      </>
+                    )}
+                  </p>
+                </div>
+                <Link
+                  href={`/workout/${day.day}`}
+                  className={["btn btn-sm shrink-0", done ? "btn-ghost" : "btn-primary"].join(" ")}
+                >
+                  <PlayIcon size={13} /> {done ? "Repeat" : "Start"}
+                </Link>
+              </header>
 
-            <ol className="divide-y divide-line">
-              {day.exercises.map((x, idx) => {
-                const e = exerciseById.get(x.exerciseId);
-                if (!e) return null;
-                return (
-                  <li key={x.exerciseId}>
-                    {/* <details> gives us show/hide for free, no state needed.
-                        "group" + "group-open:" lets the chevron rotate when it opens. */}
-                    <details className="group">
-                      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 hover:bg-tint/50 [&::-webkit-details-marker]:hidden">
-                        <span className="w-5 shrink-0 text-center text-sm font-semibold text-muted">{idx + 1}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold leading-snug">{e.name}</span>
-                          <span className="mt-0.5 block text-xs font-medium text-muted">
-                            {kindLabel(e)}
-                            {x.change === "up" && <span className="text-accent"> · ↑ Stepping up</span>}
-                            {x.swappedFrom && " · Swapped"}
+              <ol className="divide-y divide-line">
+                {day.exercises.map((x, idx) => {
+                  const e = exerciseById.get(x.exerciseId);
+                  if (!e) return null;
+                  return (
+                    <li key={x.exerciseId}>
+                      <details className="group">
+                        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden">
+                          <span className="w-5 shrink-0 font-mono text-xs font-bold text-muted">
+                            {String(idx + 1).padStart(2, "0")}
                           </span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block rounded-full bg-tint px-3 py-1 text-sm font-bold text-accent">{amount(x)}</span>
-                          {x.restSec > 0 && <span className="mt-0.5 block text-xs text-muted">rest {x.restSec}s</span>}
-                        </span>
-                        <span className="shrink-0 text-muted transition-transform group-open:rotate-180">
-                          <ChevronDownIcon size={18} />
-                        </span>
-                      </summary>
-                      <div className="space-y-3 px-4 pb-4 pl-12 text-sm">
-                        {x.coachNote && <p className="rounded-xl bg-tint px-3 py-2 font-medium text-accent">{x.coachNote}</p>}
-                        {/* Shown only for exercises that have a matching demo template */}
-                        <div className="max-w-[240px]">
-                          <ExerciseDemo exerciseId={e.id} name={e.name} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-bold leading-snug text-foreground">{e.name}</span>
+                            <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                              <span>{kindLabel(e)}</span>
+                              {x.change === "up" && (
+                                <span className="rounded bg-forest-soft px-1.5 py-0.2 font-mono text-[10px] font-bold text-forest">
+                                  ↑ PROGRESSED
+                                </span>
+                              )}
+                              {x.swappedFrom && (
+                                <span className="rounded bg-surface-2 px-1.5 py-0.2 font-mono text-[10px] font-bold text-muted">
+                                  SWAPPED
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="inline-block rounded-md border border-line bg-surface-2 px-2.5 py-1 font-mono text-xs font-bold text-foreground">
+                              {amount(x)}
+                            </span>
+                            {x.restSec > 0 && (
+                              <span className="mt-0.5 block font-mono text-[11px] text-muted">
+                                {x.restSec}s rest
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0 text-muted transition-transform group-open:rotate-180">
+                            <ChevronDownIcon size={17} />
+                          </span>
+                        </summary>
+
+                        <div className="border-t border-line/60 bg-surface-2/30 px-4 py-4 sm:pl-12">
+                          {x.coachNote && (
+                            <p className="mb-3 rounded-lg border border-forest/30 bg-forest-soft px-3 py-2 text-xs font-semibold text-forest">
+                              Coach note: {x.coachNote}
+                            </p>
+                          )}
+
+                          <div className="grid gap-4 sm:grid-cols-12 sm:items-start">
+                            <div className="max-w-[210px] sm:col-span-4">
+                              <ExerciseDemo exerciseId={e.id} name={e.name} />
+                            </div>
+                            <div className="space-y-3 text-sm sm:col-span-8">
+                              <ol className="list-decimal space-y-1.5 pl-5 text-foreground/90 marker:font-mono marker:text-xs marker:font-bold marker:text-accent">
+                                {e.instructions.map((step) => (
+                                  <li key={step} className="leading-relaxed">
+                                    {step}
+                                  </li>
+                                ))}
+                              </ol>
+                              {e.tips.length > 0 && (
+                                <p className="rounded-lg bg-amber-soft px-3 py-2 text-xs font-semibold text-amber">
+                                  Form cue: {e.tips[0]}
+                                </p>
+                              )}
+                              <p className="font-mono text-[11px] text-muted">
+                                TARGETS: {e.muscles.join(", ").toUpperCase()} · GEAR:{" "}
+                                {e.equipment.join(", ").toUpperCase()}
+                              </p>
+                              <SwapExercise
+                                planned={x}
+                                dayIds={day.exercises.map((d) => d.exerciseId)}
+                                profile={profile}
+                              />
+                            </div>
+                          </div>
                         </div>
-                        <ol className="list-decimal space-y-1.5 pl-5 text-muted marker:font-semibold marker:text-accent">
-                          {e.instructions.map((step) => (
-                            <li key={step}>{step}</li>
-                          ))}
-                        </ol>
-                        {e.tips.length > 0 && (
-                          <p className="rounded-xl bg-tint px-3 py-2 font-medium text-accent">Tip: {e.tips[0]}</p>
-                        )}
-                        <p className="text-xs text-muted">
-                          Works: {e.muscles.join(", ")} · Needs: {e.equipment.join(", ")}
-                        </p>
-                        <SwapExercise planned={x} dayIds={day.exercises.map((d) => d.exerciseId)} profile={profile} />
-                      </div>
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ))}
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
+      {/* Footer Actions */}
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+        <Link
+          href="/diet"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground hover:text-accent"
+        >
+          View matching Indian meal plan <ArrowRightIcon size={16} />
+        </Link>
         <Link
           href="/onboarding"
           onClick={(e) => {
-            // Starting over resets the plan AND the XP (week numbers restart), so confirm first.
-            if (!window.confirm("Start over? This resets your plan, swaps, XP and streak. Your workout history stays.")) {
+            if (
+              !window.confirm(
+                "Rebuild your program? This resets your current split, swaps, XP, and weekly streak. Past logged workouts remain in history.",
+              )
+            ) {
               e.preventDefault();
               return;
             }
@@ -197,9 +279,9 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
             clearSwaps();
             clearDraft();
           }}
-          className="btn btn-ghost"
+          className="btn btn-ghost btn-sm text-muted"
         >
-          Start over
+          Reconfigure program
         </Link>
       </div>
     </div>
