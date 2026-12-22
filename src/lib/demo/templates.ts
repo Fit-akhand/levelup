@@ -2,6 +2,7 @@
 // Many exercises share one template (push-up, wide push-up and diamond push-up all look the
 // same from the side). The angles were worked out so hands and feet really touch the floor.
 import type { Pose, Template } from "./skeleton.ts";
+import { moreTemplates } from "./templates-more.ts";
 
 // p(torso, thigh, shin, upperArm, forearm, extras)
 const p = (t: number, th: number, sh: number, a: number, f: number, x: Partial<Pose> = {}): Pose => ({
@@ -137,4 +138,4 @@ const list: Template[] = [
   front("tree", [p(0, 0, 0, 175, 175, { th2: -70, sh2: 80, a2: -175, f2: -175 })], { hold: true }),
 ];
 
-export const TEMPLATES: Record<string, Template> = Object.fromEntries(list.map((t) => [t.id, t]));
+export const TEMPLATES: Record<string, Template> = Object.fromEntries([...list, ...moreTemplates].map((t) => [t.id, t]));

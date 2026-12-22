@@ -19,7 +19,7 @@ Main gaps found in the code:
 | Meals can be planned but not logged. | Food logging is the core of MyFitnessPal and Healthify. |
 | No body-weight log (it was in the original spec). | Users cannot see results. |
 | No reminders, offline mode or install. | People forget the app, and gyms have poor signal. |
-| 63 of 132 exercises have no demo. | Beginners need to see the movement. |
+| ~~63 of 132 exercises have no demo.~~ Done: all 132 have one. | Beginners need to see the movement. |
 | No AI anywhere yet. | Plans come from fixed rules. |
 | No privacy policy, terms, error monitoring, CI or rate limits. | Needed before real users. |
 

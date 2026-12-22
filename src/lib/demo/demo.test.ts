@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BONE, VIEW_H, VIEW_W, forwardKinematics, layoutTemplate } from "./skeleton.ts";
+import { BONE, VIEW_H, VIEW_W, forwardKinematics, layoutTemplate, reach } from "./skeleton.ts";
 import { TEMPLATES } from "./templates.ts";
 import { EXERCISE_DEMOS } from "./exerciseDemos.ts";
 import { library } from "../../data/library.ts";
@@ -24,8 +24,9 @@ test("bone lengths are preserved in every pose of every template", () => {
     for (const pose of t.poses) {
       const s = forwardKinematics(pose);
       const d = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      assert.ok(Math.abs(d(s.hip, s.knee1) - BONE.thigh) < 1e-9, `${t.id}: thigh`);
-      assert.ok(Math.abs(d(s.elbow1, s.wrist1) - BONE.fore) < 1e-9, `${t.id}: forearm`);
+      const k = pose.len ?? {}; // limbs pointing at the viewer are drawn shorter on purpose
+      assert.ok(Math.abs(d(s.hip, s.knee1) - BONE.thigh * (k.th ?? 1)) < 1e-9, `${t.id}: thigh`);
+      assert.ok(Math.abs(d(s.elbow1, s.wrist1) - BONE.fore * (k.f ?? 1)) < 1e-9, `${t.id}: forearm`);
       assert.ok(Math.abs(d(s.hip, s.shoulder) - BONE.torso) < 1e-9, `${t.id}: torso`);
     }
   }
@@ -36,6 +37,7 @@ test("every template fits inside the drawing box in every frame", () => {
     const { frames, headR } = layoutTemplate(t);
     for (const s of frames) {
       for (const [name, p] of Object.entries(s)) {
+        if (name === "spine") continue; // helper point, not drawn
         const r = name === "head" ? headR : 0;
         assert.ok(p[0] - r >= -0.5 && p[0] + r <= VIEW_W + 0.5, `${t.id}: ${name} x=${p[0]} outside`);
         assert.ok(p[1] - r >= -0.5 && p[1] + r <= VIEW_H + 0.5, `${t.id}: ${name} y=${p[1]} outside`);
@@ -45,11 +47,12 @@ test("every template fits inside the drawing box in every frame", () => {
 });
 
 test("the anchor joint stays planted across frames (feet do not slide)", () => {
-  const keys = { ankle: "ankle1", knee: "knee1", hip: "hip", wrist: "wrist1" } as const;
+  const keys = { ankle: "ankle1", knee: "knee1", hip: "hip", wrist: "wrist1", toe: "toe1" } as const;
   for (const t of Object.values(TEMPLATES)) {
     const { frames } = layoutTemplate(t);
     const k = keys[t.anchor];
-    for (const s of frames) {
+    for (const [i, s] of frames.entries()) {
+      if (t.poses[i].dx || t.poses[i].dy) continue; // a jump or a step
       assert.ok(Math.abs(s[k][0] - frames[0][k][0]) < 0.3, `${t.id}: anchor x moved`);
       assert.ok(Math.abs(s[k][1] - frames[0][k][1]) < 0.3, `${t.id}: anchor y moved`);
     }
@@ -82,4 +85,18 @@ test("every demo mapping points at a real exercise and a real template", () => {
 test("every template is used by at least one exercise (no dead templates)", () => {
   const used = new Set(Object.values(EXERCISE_DEMOS).map((s) => s.template));
   for (const id of Object.keys(TEMPLATES)) assert.ok(used.has(id), `template "${id}" is unused`);
+});
+
+test("every exercise in the library has a demo", () => {
+  const missing = library.filter((e) => !EXERCISE_DEMOS[e.id]).map((e) => e.id);
+  assert.deepEqual(missing, []);
+});
+
+test("reach(): the hand lands on its target", () => {
+  for (const to of [[10, 20], [-15, 5], [0, -30], [39, 2]] as [number, number][])
+    for (const side of [1, -1] as const) {
+      const [a, f] = reach([0, 0], to, BONE.upper, BONE.fore, side);
+      const s = forwardKinematics({ t: 0, th: 0, sh: 0, a, f });
+      assert.ok(Math.hypot(s.wrist1[0] - to[0], s.wrist1[1] - s.shoulder[1] - to[1]) < 0.05, `${to} side ${side}`);
+    }
 });
