@@ -11,6 +11,7 @@ import { usePlan } from "@/lib/usePlan";
 import type { Exercise, PlanDay, PlannedExercise, UserProfile } from "@/lib/types";
 import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, PlayIcon } from "./Icons";
 import ExerciseDemo from "./ExerciseDemo";
+import ReminderSettings from "./ReminderSettings";
 import SwapExercise from "./SwapExercise";
 import ProgressSummary from "./ProgressSummary";
 import WelcomeOffer from "./WelcomeOffer";
@@ -79,6 +80,8 @@ export default function PlanView({ profile }: { profile: UserProfile }) {
             </div>
           ))}
         </dl>
+
+        <ReminderSettings />
 
         {/* Safety notes */}
         <div className="mt-5 rounded-2xl bg-tint p-4">

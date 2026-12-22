@@ -1,6 +1,7 @@
 // A small reusable helper: "one value saved in the browser's localStorage, with a React hook".
 // The profile and the workout history both use it, so the tricky parts (safe access, updating
 // every screen when data changes, server rendering) are written once.
+import { mirror } from "./native.ts";
 import { useMemo, useSyncExternalStore } from "react";
 
 export function createLocalStore<T>(key: string, parse: (raw: string | null) => T | null) {
@@ -27,7 +28,9 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
   // Returns true if saved, false if the browser blocked storage.
   function save(value: T): boolean {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      mirror(key, raw); // phone apps keep a second copy
       window.dispatchEvent(new Event(changeEvent));
       return true;
     } catch {
@@ -38,6 +41,7 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
   function clear(): void {
     try {
       localStorage.removeItem(key);
+      mirror(key, null);
       window.dispatchEvent(new Event(changeEvent));
     } catch {
       /* nothing to clear */

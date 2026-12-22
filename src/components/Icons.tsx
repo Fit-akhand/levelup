@@ -97,3 +97,18 @@ export const InfoIcon = (p: P) => (
     <path d="M12 11v5M12 8h.01" />
   </Icon>
 );
+export const FoodIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 11h16a8 8 0 0 1-16 0ZM8 20h8M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3" />
+  </Icon>
+);
+export const BookIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2ZM12 6v14" />
+  </Icon>
+);
+export const ChartIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 20h16M7 16v-4M12 16V6M17 16V9" />
+  </Icon>
+);

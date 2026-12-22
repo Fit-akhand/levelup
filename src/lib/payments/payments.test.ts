@@ -5,9 +5,9 @@ import { PLANS, formatRupees, planById } from "./plans.ts";
 import { generateSigningKeys, signToken, verifyToken, type Entitlement } from "./token.ts";
 import { isValidSignature } from "./razorpay.ts";
 import { couponConfig, paymentsConfig } from "./config.ts";
-import { POST as redeemRoute } from "../../app/api/coupons/redeem/route.ts";
-import { POST as createOrderRoute } from "../../app/api/payments/create-order/route.ts";
-import { POST as verifyRoute } from "../../app/api/payments/verify/route.ts";
+import { POST as redeemRoute } from "../../app/api/coupons/redeem/route.web.ts";
+import { POST as createOrderRoute } from "../../app/api/payments/create-order/route.web.ts";
+import { POST as verifyRoute } from "../../app/api/payments/verify/route.web.ts";
 
 // The routes refuse to work while the master switch is off, so these tests switch it on.
 process.env.NEXT_PUBLIC_PAYMENTS_ENABLED = "true";

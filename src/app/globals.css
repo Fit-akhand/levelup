@@ -17,6 +17,9 @@
   --accent-text: #047857;
   --tint: rgba(16, 185, 129, 0.1);
   --glow: rgba(16, 185, 129, 0.18);
+  /* Space taken by the notch and home bar. Capacitor sets the first name on older Android phones. */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 
 @media (prefers-color-scheme: dark) {

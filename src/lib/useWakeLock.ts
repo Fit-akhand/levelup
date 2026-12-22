@@ -1,9 +1,17 @@
 // Keeps the phone screen on while a workout is running.
 import { useEffect } from "react";
+import { isNative } from "./native";
 
 export function useWakeLock(active: boolean): void {
   useEffect(() => {
-    if (!active || !("wakeLock" in navigator)) return;
+    if (!active) return;
+    if (isNative()) {
+      const keepAwake = (on: boolean) =>
+        void import("@capacitor-community/keep-awake").then(({ KeepAwake }) => (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep())).catch(() => {});
+      keepAwake(true);
+      return () => keepAwake(false);
+    }
+    if (!("wakeLock" in navigator)) return;
     let lock: WakeLockSentinel | null = null;
     let stopped = false;
 

@@ -44,7 +44,8 @@ Done when: a user can train for 4 weeks and see the plan change because of what 
 - [ ] Export my data, delete my account
 - [ ] Privacy policy, terms, health disclaimer, age and consent flow
 - [ ] Error monitoring, rate limits, security headers, backups
-- [ ] CI that runs types, lint, tests and build on every push; browser tests of the main flow
+- [x] CI that runs types, lint, tests and builds on every push
+- [ ] Browser tests of the main flow
 - [ ] Update dependencies flagged by `npm audit` (development tools only; production has 0)
 - [ ] Accessibility pass and tests on real low-cost Android phones
 - [ ] **Certified trainer and dietitian review all content** (start early: it takes other people's time)
@@ -74,7 +75,9 @@ Adults first. AI for under-18s waits for legal and safety review.
 
 ## Phase 5: grow
 
-- [ ] Android app, then iPhone; push reminders; Health Connect and Apple Health
+- [x] Android and iPhone projects, with reminders (see `MOBILE.md`)
+- [ ] Test on real phones and publish in both stores
+- [ ] Health Connect and Apple Health
 - [ ] Switch payments on (webhook, refunds, Razorpay live keys); check app-store billing rules first
 - [ ] Friends and private challenges, without body comparisons
 

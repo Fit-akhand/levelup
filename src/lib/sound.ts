@@ -1,4 +1,5 @@
 // A short beep when a timer ends, made in code (no audio file to download, works offline).
+import { isNative } from "./native";
 import { createLocalStore } from "./localStore";
 
 const muted = createLocalStore<boolean>("levelup.muted.v1", (raw) => raw === "true");
@@ -20,7 +21,9 @@ export function unlockSound(): void {
 // Buzz (most Android phones) and beep twice.
 export function alertUser(): void {
   try {
-    navigator.vibrate?.(200);
+    // iPhones ignore navigator.vibrate, so the apps use the phone's own vibration.
+    if (isNative()) void import("@capacitor/haptics").then(({ Haptics }) => Haptics.vibrate({ duration: 200 })).catch(() => {});
+    else navigator.vibrate?.(200);
   } catch {
     /* not supported */
   }
