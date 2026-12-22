@@ -266,6 +266,7 @@ export function parseSessions(raw: string | null): TrainingSession[] {
 export interface WeightEntry {
   date: string; // YYYY-MM-DD
   kg: number;
+  at?: number; // when it was entered (older entries lack it)
 }
 export const MIN_BODY_KG = 25;
 export const MAX_BODY_KG = 300;
@@ -275,7 +276,7 @@ export function parseWeights(raw: string | null): WeightEntry[] {
   try {
     const data: unknown = JSON.parse(raw ?? "[]");
     if (!Array.isArray(data)) return [];
-    return (data as WeightEntry[]).filter((w) => !!w && isDate(w.date) && validBodyKg(w.kg));
+    return (data as WeightEntry[]).filter((w) => !!w && isDate(w.date) && validBodyKg(w.kg) && (w.at === undefined || isNum(w.at)));
   } catch {
     return [];
   }

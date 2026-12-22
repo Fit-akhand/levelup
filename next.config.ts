@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   pageExtensions: mobile ? ["tsx", "ts"] : ["tsx", "ts", "web.ts"],
   cacheComponents: !mobile,
   partialPrefetching: !mobile,
+  serverExternalPackages: ["@electric-sql/pglite"], // the test database: loads its own files, so do not bundle it
   turbopack: {
     rules: {
       "*.css": {

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
-import { paymentsEnabled } from "@/lib/features";
+import { UserIcon } from "./Icons";
+import { accountsEnabled, paymentsEnabled } from "@/lib/features";
 
 const NAV_ITEMS = [
   { href: "/plan", label: "Plan" },
@@ -60,6 +61,16 @@ export default function Header() {
                 </Link>
               )}
             </nav>
+          )}
+          {accountsEnabled() && !inWorkout && (
+            <Link
+              href="/account"
+              aria-label="Account"
+              aria-current={pathname === "/account" ? "page" : undefined}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-foreground transition hover:border-line-strong"
+            >
+              <UserIcon size={17} />
+            </Link>
           )}
           <ThemeToggle />
         </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { isNative, restoreIfEmpty, useIsNative } from "@/lib/native";
+import { accountsEnabled } from "@/lib/features";
 import { useProfile } from "@/lib/storage";
 
 export default function AppSetup() {
@@ -41,6 +42,23 @@ export default function AppSetup() {
       });
     }
   }, []);
+
+  // Signed-in people: keep the account up to date. Loaded only when accounts are on.
+  // Runs again on every page change, which also takes over new data after a workout.
+  useEffect(() => {
+    if (!accountsEnabled()) return;
+    let stop: (() => void) | undefined;
+    let stopped = false;
+    void import("@/lib/sync/account").then(({ startAutoSync }) => {
+      if (!stopped) stop = startAutoSync();
+    }).catch(() => {
+      /* the progress is safe on this device; we try again on the next page */
+    });
+    return () => {
+      stopped = true;
+      stop?.();
+    };
+  }, [pathname]);
 
   // Phone apps: keep the clock and battery icons readable when the user picks light or dark in our app.
   useEffect(() => {

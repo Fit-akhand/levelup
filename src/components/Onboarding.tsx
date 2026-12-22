@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Choice from "./Choice";
 import { AvoidPicker, BudgetPicker, DietPrefPicker } from "./DietChoices";
 import { ArrowLeftIcon, ArrowRightIcon, ShieldIcon } from "./Icons";
 import type { Allergen, Budget, DietPref, Goal, Level, Place, UserProfile } from "@/lib/types";
 import { isTeen, maxDaysFor } from "@/lib/engine/rules";
+import { accountsEnabled } from "@/lib/features";
 import { saveProfile } from "@/lib/storage";
 import { LEVEL_HINT, LEVEL_LABEL, PLACE_HINT, PLACE_LABEL, goalHint, goalLabel } from "@/lib/labels";
 
@@ -193,6 +195,14 @@ export default function Onboarding() {
       <div key={step} className="card animate-rise p-5 sm:p-7">
         <h1 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">{current.title}</h1>
         <p className="mt-1 text-sm text-muted">{current.subtitle}</p>
+        {step === 0 && accountsEnabled() && (
+          <p className="mt-2 text-sm text-muted">
+            Used Level Up before?{" "}
+            <Link href="/account" className="font-bold text-foreground underline underline-offset-4">
+              Sign in to get your plan back
+            </Link>
+          </p>
+        )}
 
         <form
           className="mt-6 space-y-6"

@@ -1,6 +1,8 @@
 // Everything the training log saves on the device. Rules live in training.ts; this file only stores.
 import { createLocalStore } from "./localStore";
+import { parseSwaps } from "./savedData";
 import { updateProfile } from "./storage";
+import { touch } from "./sync/meta";
 import {
   parseSessions,
   parseWeights,
@@ -22,7 +24,7 @@ export const addSession = (s: TrainingSession) => sessions.save([...readSessions
 const weights = createLocalStore<WeightEntry[]>("levelup.weight.v1", parseWeights);
 export const useWeights = weights.useValue;
 export function logWeight(entry: WeightEntry): boolean {
-  const next = upsertWeight(weights.read() ?? [], entry);
+  const next = upsertWeight(weights.read() ?? [], { ...entry, at: Date.now() });
   if (!weights.save(next)) return false;
   updateProfile({ weightKg: next[next.length - 1].kg }); // meal targets use the latest weight
   return true;
@@ -31,26 +33,23 @@ export function logWeight(entry: WeightEntry): boolean {
 export function clearHistory(): void {
   sessions.clear();
   weights.clear();
+  touch("historyResetAt");
 }
 
 // ───────────── Swapped exercises ─────────────
-function parseSwaps(raw: string | null): Swaps {
-  try {
-    const v: unknown = JSON.parse(raw ?? "{}");
-    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-    return Object.fromEntries(Object.entries(v).filter(([, to]) => typeof to === "string"));
-  } catch {
-    return {};
-  }
-}
 const swaps = createLocalStore<Swaps>("levelup.swaps.v1", parseSwaps);
 export const useSwaps = swaps.useValue;
-export const clearSwaps = swaps.clear;
+export function clearSwaps(): void {
+  swaps.clear();
+  touch("swapsAt");
+}
 export function setSwap(from: string, to: string | null): boolean {
   const next = { ...(swaps.read() ?? {}) };
   if (to === null) delete next[from];
   else next[from] = to;
-  return swaps.save(next);
+  if (!swaps.save(next)) return false;
+  touch("swapsAt");
+  return true;
 }
 
 // ───────────── The workout in progress ─────────────
@@ -90,3 +89,5 @@ export function readDraft(week: number, day: number, ids: string[]): Draft | nul
   if (!d || d.week !== week || d.day !== day || d.ids.join() !== ids.join()) return null;
   return Date.now() - d.at < DRAFT_HOURS * 3_600_000 ? d : null;
 }
+
+export const trainingStores = { sessions, weights, swaps }; // for sync/ only

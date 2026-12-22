@@ -5,6 +5,7 @@ import Link from "next/link";
 import BodyWeight from "@/components/BodyWeight";
 import ExerciseProgress from "@/components/ExerciseProgress";
 import WorkoutHistory from "@/components/WorkoutHistory";
+import SaveProgress from "@/components/SaveProgress";
 import ProgressSummary from "@/components/ProgressSummary";
 import { ArrowRightIcon, LockIcon, TrophyIcon } from "@/components/Icons";
 import { LogoMark } from "@/components/Logo";
@@ -53,6 +54,7 @@ export default function ProgressPage() {
         <div className="mt-5">
           <ProgressSummary profile={profile} />
         </div>
+        <SaveProgress />
       </div>
 
       <ExerciseProgress sessions={sessions} />

@@ -40,7 +40,8 @@ Done when: a user can train for 4 weeks and see the plan change because of what 
 
 ## Phase 2: safe to launch
 
-- [ ] Accounts, database, sync between devices; import existing on-device progress
+- [x] Accounts stage 1: sign-in, backup and sync on the website, switched off until launch (see `ACCOUNTS.md`)
+- [ ] Accounts in the phone apps; hosted database
 - [ ] Export my data, delete my account
 - [ ] Privacy policy, terms, health disclaimer, age and consent flow
 - [ ] Error monitoring, rate limits, security headers, backups

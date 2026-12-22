@@ -2,6 +2,8 @@
 // DERIVED from this one list (see gamification.ts), so there is a single source of truth
 // and the numbers can never drift out of sync.
 import { createLocalStore } from "./localStore";
+import { parseProgress } from "./savedData";
+import { touch } from "./sync/meta";
 import {
   computeBadges,
   levelInfo,
@@ -13,26 +15,14 @@ import {
   type SessionLog,
 } from "./gamification";
 
-function parseProgress(raw: string | null): SessionLog[] | null {
-  if (!raw) return [];
-  try {
-    const data = JSON.parse(raw) as unknown;
-    if (!Array.isArray(data)) return null;
-    const valid = data.every(
-      (l) =>
-        l && typeof l.week === "number" && typeof l.day === "number" && typeof l.title === "string" &&
-        typeof l.completedAt === "string" && typeof l.xp === "number" && typeof l.sets === "number",
-    );
-    return valid ? (data as SessionLog[]) : null;
-  } catch {
-    return null;
-  }
-}
-
 const store = createLocalStore<SessionLog[]>("levelup.progress.v1", parseProgress);
 
 export const useProgress = store.useValue;
-export const clearProgress = store.clear;
+export function clearProgress(): void {
+  store.clear();
+  touch("planResetAt");
+}
+export const progressStore = store; // for sync/ only
 
 export type SessionResult =
   | { status: "incomplete"; setsDone: number; totalSets: number }

@@ -5,3 +5,8 @@
 export function paymentsEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true";
 }
+
+// The switch for accounts (sign-in and backup). OFF by default, and always off in the phone apps for now.
+export function accountsEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "true";
+}

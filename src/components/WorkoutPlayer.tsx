@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import ExerciseDemo from "./ExerciseDemo";
+import SaveProgress from "./SaveProgress";
 import XpBar from "./XpBar";
 import {
   ArrowLeftIcon,
@@ -787,6 +788,7 @@ function Summary({ outcome, next }: { outcome: Outcome; next: PlannedExercise[] 
         )}
 
         <Learned outcome={outcome} next={next} />
+        <SaveProgress />
         <SummaryButtons />
       </div>
     );
@@ -813,6 +815,7 @@ function Summary({ outcome, next }: { outcome: Outcome; next: PlannedExercise[] 
       <h1 className="text-2xl font-black uppercase tracking-tight">{message.title}</h1>
       <p className="mt-2 text-sm text-muted">{message.text}</p>
       <Learned outcome={outcome} next={next} />
+      <SaveProgress />
       <SummaryButtons />
     </div>
   );
