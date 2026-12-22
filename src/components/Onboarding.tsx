@@ -122,10 +122,16 @@ export default function Onboarding() {
     setError(null);
   }
 
+  // Each step starts at the top; otherwise the page keeps its scroll position and hides the title.
+  function goTo(n: number) {
+    setStep(n);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   function next() {
     const problem = validate(step, draft);
     if (problem) return setError(problem);
-    if (!isLast) return setStep(step + 1);
+    if (!isLast) return goTo(step + 1);
 
     const profile: UserProfile = {
       age: Number(draft.age),
@@ -149,7 +155,7 @@ export default function Onboarding() {
 
   function back() {
     setError(null);
-    setStep((s) => Math.max(0, s - 1));
+    goTo(Math.max(0, step - 1));
   }
 
   return (

@@ -101,7 +101,6 @@ export default function LibraryPage() {
               </button>
             ))}
           </div>
-          <span className="hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Level">
             {(["all", "beginner", "intermediate"] as LevelFilter[]).map((l) => (
               <button key={l} className={chip(level === l)} onClick={() => setLevel(l)}>
@@ -141,6 +140,7 @@ export default function LibraryPage() {
               <li key={e.id}>
                 <button
                   type="button"
+                  aria-label={`${e.name} — ${LEVEL_LABEL[e.level]}, ${e.places.map((p) => PLACE_LABEL[p]).join(", ")}`}
                   onClick={() => setSelected(e)}
                   className="card group flex h-full w-full cursor-pointer flex-col justify-between p-3.5 text-left transition hover:border-line-strong"
                 >

@@ -122,6 +122,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Phones: quick taps count as separate taps, not as "double-tap to zoom". Pinch zoom still works. */
+  touch-action: manipulation;
 }
 
 body {

@@ -18,12 +18,12 @@ function proteinExamples(diet: DietPref, avoid: Allergen[]): string {
   return list.length > 1 ? `${list.slice(0, -1).join(", ")} or ${list[list.length - 1]}` : list[0];
 }
 
-const SLOT_TIME: Record<MealSlot, string> = {
-  breakfast: "MORNING · 08:00",
-  lunch: "MIDDAY · 13:00",
-  snack: "PRE/POST · 17:00",
-  dinner: "EVENING · 20:30",
-};
+function slotTiming(slot: MealSlot, index: number, total: number): string {
+  if (slot === "breakfast") return "MORNING";
+  if (slot === "lunch") return "MIDDAY";
+  if (slot === "dinner") return "EVENING";
+  return index === total - 1 && index >= 3 ? "POST-DINNER FUEL" : "AFTERNOON";
+}
 
 export default function DietView({ profile }: { profile: UserProfile }) {
   const [editing, setEditing] = useState(false);
@@ -197,7 +197,9 @@ export default function DietView({ profile }: { profile: UserProfile }) {
                 <span className="rounded bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-background">
                   {SLOT_LABEL[meal.slot]}
                 </span>
-                <span className="font-mono text-[11px] text-muted">{SLOT_TIME[meal.slot]}</span>
+                <span className="font-mono text-[11px] text-muted">
+                  {slotTiming(meal.slot, i, day.meals.length)}
+                </span>
               </div>
               <div className="flex items-center gap-2 font-mono text-xs font-semibold">
                 <span className="text-muted">~₹{meal.cost}</span>

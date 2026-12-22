@@ -4,7 +4,7 @@ import type { Allergen, Budget, DietPref } from "@/lib/types";
 
 export function DietPrefPicker({ value, onChange }: { value: DietPref | ""; onChange: (v: DietPref) => void }) {
   return (
-    <div role="radiogroup" aria-label="Food preference" className="grid gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-label="Food preference" className="space-y-2">
       {(["veg", "egg", "nonveg"] as DietPref[]).map((d) => (
         <Choice
           key={d}

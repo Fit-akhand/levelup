@@ -41,6 +41,25 @@ export default function AppSetup() {
     }
   }, []);
 
+  // Phone apps: keep the clock and battery icons readable when the user picks light or dark in our app.
+  useEffect(() => {
+    if (!isNative()) return;
+    const root = document.documentElement;
+    const apply = () =>
+      void import("@capacitor/core")
+        .then(({ SystemBars, SystemBarsStyle }) =>
+          // "Dark" means a dark app, so light icons.
+          SystemBars.setStyle({ style: root.dataset.theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light }),
+        )
+        .catch(() => {
+          /* cosmetic only */
+        });
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+
   // The welcome page is for new people. In the phone app, everyone else goes straight to their plan.
   useEffect(() => {
     if (native && hasProfile && pathname === "/") router.replace("/plan");

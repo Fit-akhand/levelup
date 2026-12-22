@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import ExerciseDemo from "./ExerciseDemo";
@@ -133,6 +133,10 @@ function Session({ day, week, profile }: { day: PlanDay; week: number; profile: 
     alertUser();
     setPhase("work");
   });
+  // Every new screen starts at the top, so the close button is never left hidden under the header.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [phase, exIdx]);
   useWakeLock(phase === "work" || phase === "rest" || phase === "feel");
 
   const doneCount = logs.reduce((n, l) => n + l.length, 0);
@@ -382,7 +386,9 @@ function Session({ day, week, profile }: { day: PlanDay; week: number; profile: 
               <p className="font-mono text-5xl font-extrabold tabular-nums tracking-tight" aria-live="off">
                 {fmt(rest.remaining)}
               </p>
-              <p className="mt-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">SECONDS</p>
+              <p className="mt-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">
+                {rest.remaining >= 60 ? "MIN : SEC" : "SECONDS"}
+              </p>
             </div>
           </div>
 
