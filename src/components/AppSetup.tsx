@@ -1,6 +1,6 @@
 "use client";
 // Things to do once when the app opens, on the web and inside the phone apps.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { isNative, restoreIfEmpty, useIsNative } from "@/lib/native";
 import { useProfile } from "@/lib/storage";
@@ -10,10 +10,11 @@ export default function AppSetup() {
   const pathname = usePathname();
   const native = useIsNative();
   const hasProfile = !!useProfile();
+  const [restored, setRestored] = useState(false); // saved data has been checked
 
   useEffect(() => {
     if (isNative()) {
-      void restoreIfEmpty();
+      void restoreIfEmpty().finally(() => setRestored(true));
       let remove: (() => void) | undefined;
       let stopped = false;
       // Android back button: go back a screen, or leave the app from the first screen.
@@ -64,6 +65,21 @@ export default function AppSetup() {
   useEffect(() => {
     if (native && hasProfile && pathname === "/") router.replace("/plan");
   }, [native, hasProfile, pathname, router]);
+
+  // Phone apps: the launch screen stays up until the right page is ready, so nothing blank or wrong flashes by.
+  const redirecting = hasProfile && pathname === "/";
+  useEffect(() => {
+    if (!native || !restored || redirecting) return;
+    void import("@capacitor/splash-screen")
+      .then(async ({ SplashScreen }) => {
+        // Two frames: the page has been painted, not only prepared. Otherwise the dark window behind it flashes.
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        await SplashScreen.hide();
+      })
+      .catch(() => {
+        /* it hides by itself after a few seconds (capacitor.config.ts) */
+      });
+  }, [native, restored, redirecting]);
 
   return null;
 }

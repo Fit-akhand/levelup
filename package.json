@@ -25,6 +25,7 @@
     "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/preferences": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
